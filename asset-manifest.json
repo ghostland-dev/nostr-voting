@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/nostr-voting/static/css/main.03ac267a.css",
+    "main.js": "/nostr-voting/static/js/main.0ce63bff.js",
+    "static/js/787.f5dd798b.chunk.js": "/nostr-voting/static/js/787.f5dd798b.chunk.js",
+    "index.html": "/nostr-voting/index.html",
+    "main.03ac267a.css.map": "/nostr-voting/static/css/main.03ac267a.css.map",
+    "main.0ce63bff.js.map": "/nostr-voting/static/js/main.0ce63bff.js.map",
+    "787.f5dd798b.chunk.js.map": "/nostr-voting/static/js/787.f5dd798b.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.03ac267a.css",
+    "static/js/main.0ce63bff.js"
+  ]
+}
