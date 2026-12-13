@@ -1,339 +1,223 @@
-import { generatePrivateKey, getEventHash, getPublicKey, relayInit, signEvent } from "nostr-tools";
-import { useEffect, useState } from "react";
-import toast, { Toaster } from 'react-hot-toast';
-import { FaCheckCircle, FaTimesCircle, FaEye, FaEyeSlash, FaCopy, FaEnvelopeOpenText } from 'react-icons/fa';
-import Sidebar from "./components/Sidebar";
-import UserVoting from "./components/UserVoting";
-import AdminPanel from "./components/AdminPanel";
- 
+import { useEffect, useMemo, useState } from "react";
+import toast, { Toaster } from "react-hot-toast";
+import Atelier from "./components/Atelier";
+import { Flourish } from "./components/Bits";
+import Board from "./components/Board";
+import Gate from "./components/Gate";
+import Hall from "./components/Hall";
+import Passport from "./components/Passport";
+import PollRoom from "./components/PollRoom";
+import Shell from "./components/Shell";
+import { openingBallots, openingPolls } from "./data/seeds";
+import { pullChamber, pushEvent, sealBallot, sealClose, sealPoll } from "./lib/nostr";
+import { mergeBallots, mergePolls } from "./lib/polls";
+import { BADGES, blankProfile, grant } from "./lib/profile";
+import { loadStore, saveStore } from "./lib/store";
 
-const ADMIN_PUBLIC_KEY = '1def1db5109e5bff45946798db3eff01e99b442c2493e05115ec6bc36587ad8a';  
-
-function Loader() {
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="spinner-border animate-spin inline-block w-8 h-8 border-4 rounded-full" role="status">
-        <span className="visually-hidden"><FaEnvelopeOpenText/></span>
+function ping(title, detail) {
+  toast.custom(
+    (item) => (
+      <div className={`toast-card ${item.visible ? "toast-in" : ""}`}>
+        <strong>{title}</strong>
+        <span>{detail}</span>
       </div>
-    </div>
+    ),
+    { duration: 2800 }
   );
 }
 
-function App() {
-  const [sk, setSk] = useState("");
-  const [pk, setPk] = useState("");
-  const [pseudo, setPseudo] = useState("");
-  const [relay, setRelay] = useState(null);
-  const [pubStatus, setPubStatus] = useState("");
-  const [votes, setVotes] = useState({ candidateA: 0, candidateB: 0 });
-  const [totalVotes, setTotalVotes] = useState(0);
-  const [userHasVoted, setUserHasVoted] = useState(false);
-  const [userVoteChoice, setUserVoteChoice] = useState("");
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isLogin, setIsLogin] = useState(true);
-  const [privateKeyInput, setPrivateKeyInput] = useState("");
-  const [pseudoInput, setPseudoInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [generatedKeys, setGeneratedKeys] = useState([]); // For storing generated private keys
-  const [showPrivateKey, setShowPrivateKey] = useState(false);
-  const [showSecretKey, setShowSecretKey] = useState(false);
+function hydrate(profile) {
+  return {
+    ...blankProfile(),
+    ...profile,
+    opened: profile?.opened || [],
+    seenBadges: profile?.seenBadges || [],
+  };
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [session, setSession] = useState(null);
+  const [profiles, setProfiles] = useState({});
+  const [profile, setProfile] = useState(blankProfile());
+  const [ownedPolls, setOwnedPolls] = useState([]);
+  const [ownedBallots, setOwnedBallots] = useState([]);
+  const [closedIds, setClosedIds] = useState([]);
+  const [view, setView] = useState("hall");
+  const [activeId, setActiveId] = useState(null);
+  const [relay, setRelay] = useState("search");
+  const [flourish, setFlourish] = useState(null);
+
+  const seeds = useMemo(() => openingPolls(), []);
+  const seedBallots = useMemo(() => openingBallots(), []);
+  const polls = useMemo(
+    () => mergePolls(seeds, ownedPolls).map((poll) => (closedIds.includes(poll.id) ? { ...poll, closed: true } : poll)),
+    [seeds, ownedPolls, closedIds]
+  );
+  const ballots = useMemo(() => mergeBallots(seedBallots, ownedBallots), [seedBallots, ownedBallots]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      const connectRelay = async () => {
-        setLoading(true);
-        const relay = relayInit("wss://relay.damus.io");
-        await relay.connect();
+    const saved = loadStore();
+    if (saved?.session) {
+      setSession(saved.session);
+      setProfile(hydrate(saved.profiles?.[saved.session.pk]));
+    }
+    if (saved?.profiles) setProfiles(saved.profiles);
+    if (Array.isArray(saved?.polls)) setOwnedPolls(saved.polls);
+    if (Array.isArray(saved?.ballots)) setOwnedBallots(saved.ballots);
+    if (Array.isArray(saved?.closedIds)) setClosedIds(saved.closedIds);
+    setReady(true);
+  }, []);
 
-        relay.on("connect", async () => {
-          setRelay(relay);
-          await getVotes(relay);
-          setLoading(false);
+  useEffect(() => {
+    if (!ready) return;
+    saveStore({ session, profiles, polls: ownedPolls, ballots: ownedBallots, closedIds });
+  }, [ready, session, profiles, ownedPolls, ownedBallots, closedIds]);
+
+  useEffect(() => {
+    if (!session) return;
+    let cancel = false;
+    setRelay("search");
+    pullChamber()
+      .then((found) => {
+        if (cancel) return;
+        const nextPolls = [];
+        const nextBallots = [];
+        const nextClosed = [];
+        found.forEach((item) => {
+          if (item.type === "poll" && item.poll.options.length >= 2) nextPolls.push(item.poll);
+          if (item.type === "ballot") nextBallots.push(item.ballot);
+          if (item.type === "close") nextClosed.push(item.pollId);
         });
-        relay.on("error", () => {
-          console.log("failed to connect");
-          setLoading(false);
-        });
-      };
-
-      connectRelay();
-    }
-  }, [isAuthenticated]);
-
-  const handleLogin = () => {
-    const privateKey = privateKeyInput.trim();
-    if (privateKey) {
-      const publicKey = getPublicKey(privateKey);
-      setSk(privateKey);
-      setPk(publicKey);
-      setIsAuthenticated(true);
-      if (publicKey === ADMIN_PUBLIC_KEY) {
-        setIsAdmin(true);
-      }
-    }
-  };
-
-  const handleSignup = () => {
-    const privateKey = generatePrivateKey();
-    const publicKey = getPublicKey(privateKey);
-    setSk(privateKey);
-    setPk(publicKey);
-    setPseudo(pseudoInput);
-    setIsAuthenticated(true);
-    if (publicKey === ADMIN_PUBLIC_KEY) {
-      setIsAdmin(true);
-    }
-  };
-
-  const createVoteEvent = (option) => {
-    const event = {
-      kind: 1,
-      pubkey: pk,
-      created_at: Math.floor(Date.now() / 1000),
-      tags: [["pseudo", pseudo]],
-      content: `Vote: ${option}`,
-    };
-
-    event.id = getEventHash(event);
-    event.sig = signEvent(event, sk);
-
-    return event;
-  };
-
-  const publishVote = (option) => {
-    if (!relay || userHasVoted) return;
-
-    const event = createVoteEvent(option);
-    const pub = relay.publish(event);
-
-    setLoading(true);
-    pub.on("ok", () => {
-      setPubStatus("Vote published");
-      setUserHasVoted(true);
-      setUserVoteChoice(option);
-      setVotes((prevVotes) => ({
-        ...prevVotes,
-        [option]: prevVotes[option] + 1,
-      }));
-      setTotalVotes((prevTotal) => prevTotal + 1);
-      setLoading(false);
-      toast.success("Vote successfully published!", {
-        icon: <FaCheckCircle />,
-      });
-    });
-    pub.on("failed", (reason) => {
-      setPubStatus(`Failed to publish vote: ${reason}`);
-      setLoading(false);
-      toast.error(`Failed to publish vote: ${reason}`, {
-        icon: <FaTimesCircle />,
-      });
-    });
-  };
-
-  const getVotes = async (relay) => {
-    if (!relay) return;
-
-    setLoading(true);
-    const events = await relay.list([{ kinds: [1] }]);
-    const voteCounts = { candidateA: 0, candidateB: 0 };
-    let userVote = false;
-    let userVoteOption = "";
-
-    events.forEach((event) => {
-      if (event.content === "Vote: candidateA") voteCounts.candidateA++;
-      if (event.content === "Vote: candidateB") voteCounts.candidateB++;
-      if (event.pubkey === pk) {
-        userVote = true;
-        userVoteOption = event.content.split(": ")[1];
-      }
-    });
-
-    setVotes(voteCounts);
-    setTotalVotes(voteCounts.candidateA + voteCounts.candidateB);
-    setUserHasVoted(userVote);
-    setUserVoteChoice(userVoteOption);
-    setLoading(false);
-  };
-
-  const generatePrivateKeys = (count) => {
-    const keys = [];
-    for (let i = 0; i < count; i++) {
-      const privateKey = generatePrivateKey();
-      const publicKey = getPublicKey(privateKey);
-      keys.push({ privateKey, publicKey });
-    }
-    setGeneratedKeys(keys);
-  };
-
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-  };
-
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    toast.success("Copied to clipboard!", {
-      icon: <FaCopy />,
-    });
-  };
-
-  const logout = () => {
-    setIsAuthenticated(false);
-    setSk("");
-    setPk("");
-    setPseudo("");
-    setIsAdmin(false);
-    setUserHasVoted(false);
-    setUserVoteChoice("");
-    setGeneratedKeys([]);
-  };
-
-  const voteData = {
-    series: [votes.candidateA, votes.candidateB],
-    labels: ['Candidate A', 'Candidate B']
-  };
-
-  const chartOptions = {
-    chart: {
-      type: 'pie',
-    },
-    labels: ['Candidate A', 'Candidate B'],
-    responsive: [{
-      breakpoint: 480,
-      options: {
-        chart: {
-          width: 200
-        },
-        legend: {
-          position: 'bottom'
+        if (nextPolls.length) {
+          setOwnedPolls((prev) => mergePolls(prev, nextPolls));
         }
-      }
-    }]
+        if (nextBallots.length) {
+          setOwnedBallots((prev) => mergeBallots(prev, nextBallots));
+        }
+        if (nextClosed.length) {
+          setClosedIds((prev) => [...new Set([...prev, ...nextClosed])]);
+        }
+        setRelay(nextPolls.length || nextBallots.length ? "live" : "quiet");
+      })
+      .catch(() => {
+        if (!cancel) setRelay("offline");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [session]);
+
+  const celebrate = (result) => {
+    if (!result.unlocked.length) return;
+    window.setTimeout(() => {
+      result.unlocked.forEach((id) => {
+        const badge = BADGES.find((item) => item.id === id);
+        if (badge) ping("Badge", badge.name);
+      });
+    }, 1500);
   };
 
-  if (loading) {
-    return <Loader />;
+  const applyGrant = (kind, extra) => {
+    const result = grant(profile, kind, extra);
+    setProfile(result.profile);
+    setProfiles((prev) => ({ ...prev, [session.pk]: result.profile }));
+    celebrate(result);
+    return result;
+  };
+
+  const enter = (identity) => {
+    const { nsec, ...next } = identity;
+    setSession(next);
+    setProfile(hydrate(profiles[next.pk]));
+    setView(next.admin ? "atelier" : "hall");
+  };
+
+  const openPoll = (id) => {
+    setActiveId(id);
+    setView("poll");
+    const result = applyGrant("read", { pollId: id });
+    if (result.gained) ping("Reading", `+${result.gained} XP`);
+  };
+
+  const vote = async (poll, optionId) => {
+    const sealed = sealBallot(session.sk, session.pk, {
+      id: "pending",
+      pollId: poll.id,
+      optionId,
+      pubkey: session.pk,
+      name: session.name,
+    });
+    const { event, ...stored } = sealed;
+    setOwnedBallots((prev) => mergeBallots(prev, [stored]));
+    const result = applyGrant("vote");
+    const label = poll.options.find((option) => option.id === optionId)?.label || "Choice";
+    setFlourish({ option: label, gained: result.gained });
+    window.setTimeout(() => setFlourish(null), 1600);
+    const accepted = await pushEvent(event);
+    ping(
+      accepted ? "Relay" : "Chamber",
+      accepted ? "The ballot was accepted." : "Ballot kept here. The relay did not answer."
+    );
+  };
+
+  const create = async (draft) => {
+    const sealed = sealPoll(session.sk, session.pk, { ...draft, authorName: session.name });
+    setOwnedPolls((prev) => [sealed.poll, ...prev]);
+    applyGrant("create");
+    const accepted = await pushEvent(sealed.event);
+    ping(
+      accepted ? "Relay" : "Chamber",
+      accepted ? "The poll is live." : "Poll kept here. The relay did not answer."
+    );
+    setView("hall");
+  };
+
+  const close = async (poll) => {
+    setClosedIds((prev) => (prev.includes(poll.id) ? prev : [...prev, poll.id]));
+    const accepted = await pushEvent(sealClose(session.sk, session.pk, poll.id));
+    ping(accepted ? "Relay" : "Chamber", accepted ? "Poll closed on the relay." : "Poll closed in the chamber.");
+  };
+
+  if (!ready) {
+    return <div className="grid min-h-screen place-items-center font-display text-4xl">Chamber…</div>;
   }
 
   return (
-    <div className={`container-fluid mx-auto   ${isDarkMode ? 'dark' : ''}`}>
-      <Toaster />
-      {!isAuthenticated ? (
-        <div className="flex flex-col items-center justify-center min-h-screen bg-salt dark:bg-gray-800">
-          <h1 className="text-2xl font-bold mb-4 text-gray-800 dark:text-white">{isLogin ? "Login" : "Sign Up"} with your Nostr Private Key</h1>
-          {isLogin ? (
-            <>
-              <input
-                type="password"
-                className="border p-2 mb-4 w-1/2 rounded dark:bg-gray-700 dark:text-white"
-                value={privateKeyInput}
-                onChange={(e) => setPrivateKeyInput(e.target.value)}
-                placeholder="Enter your private key"
-              />
-              <button onClick={handleLogin} className="bg-blue-500 text-white p-2 rounded">
-                Login
-              </button>
-              <p className="mt-4 text-gray-800 dark:text-white">
-                Don't have an account?{" "}
-                <button onClick={() => setIsLogin(false)} className="text-blue-500 underline">
-                  Sign Up
-                </button>
-              </p>
-            </>
-          ) : (
-            <>
-              <input
-                type="text"
-                className="border p-2 mb-4 w-1/2 rounded dark:bg-gray-700 dark:text-white"
-                value={pseudoInput}
-                onChange={(e) => setPseudoInput(e.target.value)}
-                placeholder="Enter your pseudo"
-              />
-              <button onClick={handleSignup} className="bg-green-500 text-white p-2 rounded">
-                Generate Private Key
-              </button>
-              <p className="mt-4 text-gray-800 dark:text-white">
-                Already have an account?{" "}
-                <button onClick={() => setIsLogin(true)} className="text-blue-500 underline">
-                  Login
-                </button>
-              </p>
-            </>
-          )}
-        </div>
+    <>
+      <Toaster position="bottom-center" />
+      {!session ? (
+        <Gate onEnter={enter} />
       ) : (
-        <div className="flex">
-          <Sidebar toggleDarkMode={toggleDarkMode} logout={logout} />
-          <div className="w-3/4 p-6 bg-gray-100 dark:bg-gray-800">
-            <div className="bg-white dark:bg-gray-700 p-6 rounded shadow-md">
-              <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">Your Account Details</h2>
-              <div className="mb-4">
-                <label className="block text-gray-800 dark:text-white">Pseudo:</label>
-                <input type="text" value={pseudo} disabled className="border p-2 w-full rounded dark:bg-gray-700 dark:text-white" />
-              </div>
-              <div className="mb-4 relative">
-                <label className="block text-gray-800 dark:text-white">Private Key:</label>
-                <input
-                  type={showPrivateKey ? "text" : "password"}
-                  value={sk}
-                  disabled
-                  className="border p-2 w-full rounded dark:bg-gray-700 dark:text-white"
-                />
-                <button
-                  onClick={() => setShowPrivateKey(!showPrivateKey)}
-                  className="absolute right-2 top-2 text-gray-800 dark:text-white"
-                >
-                  {showPrivateKey ? <FaEyeSlash /> : <FaEye />}
-                </button>
-                <button
-                  onClick={() => copyToClipboard(sk)}
-                  className="absolute right-8 top-2 text-gray-800 dark:text-white"
-                >
-                  <FaCopy />
-                </button>
-              </div>
-              <div className="mb-4 relative">
-                <label className="block text-gray-800 dark:text-white">Public Key:</label>
-                <input
-                  type={showSecretKey ? "text" : "password"}
-                  value={pk}
-                  disabled
-                  className="border p-2 w-full rounded dark:bg-gray-700 dark:text-white"
-                />
-                <button
-                  onClick={() => setShowSecretKey(!showSecretKey)}
-                  className="absolute right-2 top-2 text-gray-800 dark:text-white"
-                >
-                  {showSecretKey ? <FaEyeSlash /> : <FaEye />}
-                </button>
-                <button
-                  onClick={() => copyToClipboard(pk)}
-                  className="absolute right-8 top-2 text-gray-800 dark:text-white"
-                >
-                  <FaCopy />
-                </button>
-              </div>
-            </div>
-            {isAdmin ? (
-              <AdminPanel generatePrivateKeys={generatePrivateKeys} generatedKeys={generatedKeys} />
-            ) : (
-              <UserVoting
-                userHasVoted={userHasVoted}
-                userVoteChoice={userVoteChoice}
-                publishVote={publishVote}
-                getVotes={() => getVotes(relay)}
-                votes={votes}
-                totalVotes={totalVotes}
-                voteData={voteData}
-                chartOptions={chartOptions}
-              />
-            )}
-          </div>
-        </div>
+        <Shell
+          session={session}
+          profile={profile}
+          relay={relay}
+          view={view}
+          onView={setView}
+          onLeave={() => {
+            setSession(null);
+            setView("hall");
+          }}
+        >
+          {view === "hall" && <Hall polls={polls} ballots={ballots} onOpen={openPoll} pubkey={session.pk} />}
+          {view === "poll" && (
+            <PollRoom
+              poll={polls.find((item) => item.id === activeId) || polls[0]}
+              ballots={ballots}
+              pubkey={session.pk}
+              onBack={() => setView("hall")}
+              onVote={vote}
+            />
+          )}
+          {view === "passport" && <Passport session={session} profile={profile} />}
+          {view === "board" && <Board session={session} profile={profile} />}
+          {view === "atelier" && session.admin && (
+            <Atelier polls={polls} ballots={ballots} onCreate={create} onClose={close} />
+          )}
+        </Shell>
       )}
-    </div>
+      {flourish && <Flourish option={flourish.option} gained={flourish.gained} />}
+    </>
   );
 }
-
-export default App;

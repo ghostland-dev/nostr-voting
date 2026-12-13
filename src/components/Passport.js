@@ -1,0 +1,80 @@
+import { BADGES, levelOf, questsFor } from "../lib/profile";
+import { shortKey } from "../lib/nostr";
+import { Ring } from "./Bits";
+
+export default function Passport({ session, profile }) {
+  const level = levelOf(profile.xp);
+  const quests = questsFor(profile);
+  const done = quests.filter((quest) => quest.done).length;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="passport">
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-lime">Chamber passport</p>
+        <h1 className="display mt-4 text-5xl text-paper">{session.name}</h1>
+        <p className="mt-3 font-mono text-xs text-paper/70">{shortKey(session.npub)}</p>
+        <div className="mt-8 flex items-center gap-5">
+          <div className="relative h-28 w-28">
+            <Ring ratio={level.ratio} />
+            <span className="absolute inset-0 grid place-items-center font-display text-2xl text-paper">
+              {profile.xp}
+            </span>
+          </div>
+          <div>
+            <p className="font-display text-3xl text-lime">{level.current.name}</p>
+            <p className="mt-1 text-sm text-paper/70">
+              {level.next ? `${level.remain} XP until ${level.next.name}` : "Last rank of the chamber"}
+            </p>
+          </div>
+        </div>
+        <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
+          {[
+            [profile.votes, "Ballots"],
+            [profile.streak, "Streak"],
+            [profile.pollsCreated, "Polls"],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <dt className="font-display text-3xl">{value}</dt>
+              <dd className="text-xs uppercase tracking-wider text-paper/60">{label}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid gap-4">
+        <section className="poll-card">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="eyebrow">Quests</p>
+              <h2 className="display mt-2 text-4xl">Still to do.</h2>
+            </div>
+            <p className="font-mono text-sm">{done}/{quests.length}</p>
+          </div>
+          <ul className="mt-5 grid gap-2">
+            {quests.map((quest) => (
+              <li key={quest.id} className={`quest ${quest.done ? "is-done" : ""}`}>
+                <span>{quest.done ? "●" : "○"}</span>
+                <span>{quest.label}</span>
+                <em>{quest.detail}</em>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="poll-card">
+          <p className="eyebrow">Badges</p>
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {BADGES.map((badge) => {
+              const owned = profile.seenBadges?.includes(badge.id) || badge.test(profile);
+              return (
+                <li key={badge.id} className={`badge ${owned ? "is-owned" : ""}`}>
+                  <strong>{badge.name}</strong>
+                  <span>{badge.hint}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

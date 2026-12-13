@@ -1,0 +1,215 @@
+import {
+  SimplePool,
+  generatePrivateKey,
+  getEventHash,
+  getPublicKey,
+  nip19,
+  signEvent,
+} from "nostr-tools";
+
+export const RELAYS = ["wss://nos.lol", "wss://relay.damus.io", "wss://relay.nostr.band"];
+export const STEWARD =
+  "1def1db5109e5bff45946798db3eff01e99b442c2493e05115ec6bc36587ad8a";
+
+const pool = new SimplePool();
+
+export function identityFromSecret(secret) {
+  const sk = secret.trim();
+  const pk = getPublicKey(sk);
+  return {
+    sk,
+    pk,
+    npub: nip19.npubEncode(pk),
+    nsec: nip19.nsecEncode(sk),
+    admin: pk === STEWARD,
+  };
+}
+
+export function createIdentity() {
+  return identityFromSecret(generatePrivateKey());
+}
+
+export function readSecret(input) {
+  const value = input.trim();
+  if (!value) throw new Error("Paste a key to enter.");
+  if (value.startsWith("nsec")) {
+    const decoded = nip19.decode(value);
+    if (decoded.type !== "nsec" || typeof decoded.data !== "string") {
+      throw new Error("This nsec key cannot be read.");
+    }
+    return decoded.data;
+  }
+  if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
+  throw new Error("Use an nsec key, or a hex secret key.");
+}
+
+function signed(sk, pk, tags, content) {
+  const event = {
+    kind: 1,
+    pubkey: pk,
+    created_at: Math.floor(Date.now() / 1000),
+    tags,
+    content,
+  };
+  event.id = getEventHash(event);
+  event.sig = signEvent(event, sk);
+  return event;
+}
+
+export function sealPoll(sk, pk, draft) {
+  const event = signed(
+    sk,
+    pk,
+    [
+      ["t", "nostr-voting"],
+      ["t", "poll"],
+    ],
+    JSON.stringify({
+      app: "nostr-voting",
+      type: "poll",
+      title: draft.title,
+      description: draft.description,
+      category: draft.category,
+      authorName: draft.authorName,
+      endsAt: draft.endsAt,
+      options: draft.options,
+    })
+  );
+  return {
+    event,
+    poll: {
+      id: event.id,
+      title: draft.title,
+      description: draft.description,
+      category: draft.category,
+      authorName: draft.authorName,
+      author: pk,
+      createdAt: event.created_at,
+      endsAt: draft.endsAt,
+      options: draft.options,
+    },
+  };
+}
+
+export function sealBallot(sk, pk, ballot) {
+  const event = signed(
+    sk,
+    pk,
+    [
+      ["t", "nostr-voting"],
+      ["t", "ballot"],
+      ["e", ballot.pollId],
+    ],
+    JSON.stringify({
+      app: "nostr-voting",
+      type: "ballot",
+      pollId: ballot.pollId,
+      optionId: ballot.optionId,
+      name: ballot.name,
+    })
+  );
+  return { ...ballot, id: event.id, createdAt: event.created_at, event };
+}
+
+export function sealClose(sk, pk, pollId) {
+  return signed(
+    sk,
+    pk,
+    [
+      ["t", "nostr-voting"],
+      ["t", "close"],
+      ["e", pollId],
+    ],
+    JSON.stringify({ app: "nostr-voting", type: "close", pollId })
+  );
+}
+
+export function interpret(event) {
+  let data;
+  try {
+    data = JSON.parse(event.content);
+  } catch {
+    return null;
+  }
+  if (!data || data.app !== "nostr-voting") return null;
+  if (data.type === "poll" && data.title && Array.isArray(data.options)) {
+    return {
+      type: "poll",
+      poll: {
+        id: event.id,
+        title: String(data.title).slice(0, 160),
+        description: String(data.description || "").slice(0, 600),
+        category: String(data.category || "Chamber").slice(0, 32),
+        authorName: String(data.authorName || "Anonymous").slice(0, 40),
+        author: event.pubkey,
+        createdAt: event.created_at,
+        endsAt: Number(data.endsAt) || event.created_at + 86400 * 3,
+        options: data.options
+          .filter((option) => option && option.id && option.label)
+          .slice(0, 6)
+          .map((option) => ({
+            id: String(option.id).slice(0, 24),
+            label: String(option.label).slice(0, 80),
+          })),
+      },
+    };
+  }
+  if (data.type === "ballot" && data.pollId && data.optionId) {
+    return {
+      type: "ballot",
+      ballot: {
+        id: event.id,
+        pollId: String(data.pollId),
+        optionId: String(data.optionId),
+        pubkey: event.pubkey,
+        name: String(data.name || "Anonymous").slice(0, 40),
+        createdAt: event.created_at,
+      },
+    };
+  }
+  if (data.type === "close" && data.pollId) {
+    return { type: "close", pollId: String(data.pollId) };
+  }
+  return null;
+}
+
+export async function pullChamber() {
+  const events = await Promise.race([
+    pool.list(RELAYS, [{ kinds: [1], "#t": ["nostr-voting"], limit: 200 }]),
+    new Promise((resolve) => setTimeout(() => resolve([]), 7000)),
+  ]);
+  return events.map(interpret).filter(Boolean);
+}
+
+export function pushEvent(event) {
+  const pubs = pool.publish(RELAYS, event);
+  return new Promise((resolve) => {
+    if (!pubs.length) {
+      resolve(false);
+      return;
+    }
+    let pending = pubs.length;
+    let accepted = false;
+    const finish = (ok) => {
+      pending -= 1;
+      if (ok) accepted = true;
+      if (pending <= 0) resolve(accepted);
+    };
+    pubs.forEach((pub) => {
+      let settled = false;
+      const once = (ok) => {
+        if (settled) return;
+        settled = true;
+        finish(ok);
+      };
+      pub.on("ok", () => once(true));
+      pub.on("failed", () => once(false));
+      setTimeout(() => once(false), 5000);
+    });
+  });
+}
+
+export function shortKey(value) {
+  if (!value) return "";
+  return `${value.slice(0, 12)}…${value.slice(-6)}`;
+}

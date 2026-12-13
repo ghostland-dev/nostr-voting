@@ -1,7 +1,8 @@
 {
-  "name": "nostr-tutorial",
-  "version": "0.1.0",
+  "name": "nostr-voting",
+  "version": "1.0.0",
   "private": true,
+  "homepage": "https://ghostland-dev.github.io/nostr-voting",
   "dependencies": {
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.4.0",
