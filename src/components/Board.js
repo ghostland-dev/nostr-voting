@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { voterRoster } from "../lib/community";
+import { displayName, voterRoster } from "../lib/community";
 import { shortKey } from "../lib/nostr";
 import { levelOf } from "../lib/profile";
 
@@ -25,7 +25,7 @@ export default function Board({ session, profile, polls, ballots }) {
       <div className="mt-8 grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
         <article className="rank-hero flex h-full flex-col">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em]">Your rank</p>
-          <p className="display mt-4 text-8xl leading-none">{me ? me.rank : rows.length}</p>
+          <p className="display rank-figure mt-4">{me ? me.rank : rows.length}</p>
           <div className="mt-auto pt-8">
             <p className="text-lg">{session.name}</p>
             <p className="font-mono text-sm text-ink/60">
@@ -39,14 +39,18 @@ export default function Board({ session, profile, polls, ballots }) {
             Ranked by real choices sealed on the relays. No sample names, no invented scores.
           </p>
           <ol className="mt-5">
-            {rows.map((person) => (
-              <li key={person.pubkey} className={`gallery-row ${person.pubkey === session.pk ? "is-you" : ""}`}>
-                <span className="font-mono text-xs text-ink/40">{String(person.rank).padStart(2, "0")}</span>
-                <span className="font-medium">{person.name}</span>
-                <span className="text-sm text-ink/55">{shortKey(person.npub)}</span>
-                <span className="font-mono text-sm">{person.votes.length}</span>
-              </li>
-            ))}
+            {rows.map((person) => {
+              const label = displayName(person, session);
+              const key = shortKey(person.npub);
+              return (
+                <li key={person.pubkey} className={`gallery-row ${person.pubkey === session.pk ? "is-you" : ""}`}>
+                  <span className="font-mono text-xs text-ink/40">{String(person.rank).padStart(2, "0")}</span>
+                  <span className="truncate font-medium">{label}</span>
+                  <span className="truncate text-sm text-ink/55">{label === key ? "" : key}</span>
+                  <span className="font-mono text-sm">{person.votes.length}</span>
+                </li>
+              );
+            })}
           </ol>
         </article>
       </div>

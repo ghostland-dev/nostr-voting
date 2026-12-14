@@ -66,9 +66,9 @@ export default function Gate({ onEnter }) {
   return (
     <main className="gate">
       <section className="gate-poster">
-        <div className="flex items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-lime">Nostr | voting chamber</p>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-paper/50">nos.lol | damus</p>
+        <div className="poster-meta">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lime">Nostr | voting chamber</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-paper/50">nos.lol | damus</p>
         </div>
         <svg className="sky" viewBox="0 0 680 250" fill="none" aria-hidden="true">
           <path d="M70 170 L200 78 L350 142 L520 58 L620 128" stroke="rgba(223,242,90,0.55)" strokeWidth="1.4" />
@@ -82,14 +82,14 @@ export default function Gate({ onEnter }) {
           <circle cx="455" cy="186" r="7" fill="#dff25a" />
         </svg>
         <div>
-        <h1 className="display max-w-xl text-6xl text-paper sm:text-7xl">
+        <h1 className="display max-w-xl text-5xl text-paper sm:text-7xl">
           The poll, <span className="italic text-lime">signed.</span>
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/80">
           Every ballot is a signed message on a Nostr relay. There is no blockchain.
           The tally shows counts. It does not show who chose what.
         </p>
-        <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3">
+        <dl className="gate-facts mt-10 max-w-lg">
           {[
             ["01", "Signed", "message"],
             ["02", "Public", "key"],

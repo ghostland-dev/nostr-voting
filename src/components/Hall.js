@@ -7,19 +7,23 @@ import { choiceOf, isOpen, remainingLabel, tally } from "../lib/polls";
 
 function Share({ id }) {
   const [label, setLabel] = useState("Invite");
+  const [link, setLink] = useState("");
   return (
-    <button
-      type="button"
-      className="btn-ghost with-icon !px-3 !py-2 text-sm"
-      onClick={async () => {
-        const { copied, link } = await copyPollInvite(id);
-        setLabel(copied ? "Copied" : "Copy failed");
-        if (!copied) window.prompt("Copy this invite link", link);
-      }}
-    >
-      <Icon name="link" size={14} />
-      {label}
-    </button>
+    <div className="grid justify-items-end gap-1">
+      <button
+        type="button"
+        className="btn-ghost with-icon !px-3 !py-2 text-sm"
+        onClick={async () => {
+          const result = await copyPollInvite(id);
+          setLabel(result.copied ? "Copied" : "Copy the link");
+          setLink(result.copied ? "" : result.link);
+        }}
+      >
+        <Icon name="link" size={14} />
+        {label}
+      </button>
+      {link && <p className="max-w-[220px] break-all text-right font-mono text-[11px] text-ink/60">{link}</p>}
+    </div>
   );
 }
 
@@ -40,9 +44,9 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
       <div className="mt-5">
         <Bars poll={poll} ballots={ballots} />
       </div>
-      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-        <p className="font-mono text-xs text-ink/50">
-          {total} votes | {poll.authorName}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
+        <p className="min-w-0 font-mono text-xs text-ink/50">
+          {total} {total === 1 ? "vote" : "votes"} | {poll.authorName}
         </p>
         <div className="flex flex-wrap gap-2">
           <Share id={poll.id} />
@@ -93,12 +97,16 @@ export default function Hall({ polls, ballots, onOpen, pubkey, profile }) {
         </p>
       )}
 
-      {hero && (
+      {hero && rest.length === 0 && (
+        <Card poll={hero} ballots={ballots} onOpen={onOpen} pubkey={pubkey} featured />
+      )}
+
+      {hero && rest.length > 0 && (
         <div className="grid items-stretch gap-4 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <Card poll={hero} ballots={ballots} onOpen={onOpen} pubkey={pubkey} featured />
           </div>
-          <div className="grid gap-4 lg:col-span-2">
+          <div className="grid min-w-0 gap-4 lg:col-span-2">
             {rest.slice(0, 2).map((poll) => (
               <Card key={poll.id} poll={poll} ballots={ballots} onOpen={onOpen} pubkey={pubkey} />
             ))}

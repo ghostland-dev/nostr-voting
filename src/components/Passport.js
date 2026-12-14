@@ -19,7 +19,7 @@ export default function Passport({ session, profile }) {
         <div className="mt-8 flex items-center gap-5">
           <div className="relative h-28 w-28">
             <Ring ratio={level.ratio} />
-            <span className="absolute inset-0 grid place-items-center font-display text-2xl text-paper">
+            <span className={`absolute inset-0 grid place-items-center font-display text-paper ${profile.xp >= 1000 ? "text-xl" : "text-2xl"}`}>
               {profile.xp}
             </span>
           </div>
@@ -81,18 +81,18 @@ export default function Passport({ session, profile }) {
             <p className="eyebrow">Badges</p>
             <p className="font-mono text-sm">{ownedCount}/{marks.length}</p>
           </div>
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul className="badge-grid">
             {marks.map((badge) => {
               const owned = badge.ratio === 1;
               return (
                 <li key={badge.id} className={`badge ${owned ? "is-owned" : ""}`}>
                   <span className="badge-mark"><Icon name={BADGE_ICONS[badge.id]} size={16} /></span>
                   <strong>{badge.name}</strong>
-                  <span>{badge.hint}</span>
-                  <span className="xp-track">
+                  <p className="badge-hint">{badge.hint}</p>
+                  <span className="xp-track" aria-hidden="true">
                     <span style={{ width: `${Math.round(badge.ratio * 100)}%` }} />
                   </span>
-                  <span className="font-mono text-[11px]">{badge.current}/{badge.goal}</span>
+                  <p className="badge-count font-mono">{badge.current}/{badge.goal}</p>
                 </li>
               );
             })}

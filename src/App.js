@@ -244,7 +244,18 @@ export default function App() {
 
   return (
     <>
-      <Toaster position="bottom-center" />
+      <Toaster
+        position="top-center"
+        containerStyle={{ top: session ? 108 : 16 }}
+        toastOptions={{
+          style: {
+            background: "transparent",
+            boxShadow: "none",
+            padding: 0,
+            maxWidth: "min(420px, calc(100vw - 32px))",
+          },
+        }}
+      />
       {!session ? (
         <Gate onEnter={enter} />
       ) : (
@@ -293,6 +304,7 @@ export default function App() {
           {view === "board" && <Board session={session} profile={profile} polls={polls} ballots={ballots} />}
           {view === "community" && session.admin && (
             <Community
+              session={session}
               polls={polls}
               ballots={ballots}
               onDraft={(draft) => {

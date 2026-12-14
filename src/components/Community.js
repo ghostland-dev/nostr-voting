@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { feedbackDraft, inviteDraft, voterRoster } from "../lib/community";
+import { displayName, feedbackDraft, inviteDraft, voterRoster } from "../lib/community";
 import { shortKey } from "../lib/nostr";
 import { Icon } from "./Icons";
 
@@ -11,7 +11,7 @@ function when(seconds) {
   });
 }
 
-export default function Community({ polls, ballots, onDraft }) {
+export default function Community({ polls, ballots, onDraft, session }) {
   const people = useMemo(() => voterRoster(polls, ballots), [polls, ballots]);
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
@@ -73,7 +73,7 @@ export default function Community({ polls, ballots, onDraft }) {
           <input
             className="field mt-2"
             value={query}
-            placeholder="Name, key, poll, or choice"
+            placeholder="Name, key, or poll"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
@@ -92,13 +92,17 @@ export default function Community({ polls, ballots, onDraft }) {
       )}
 
       <div className="grid gap-3">
-        {shown.map((person) => (
+        {shown.map((person) => {
+          const label = displayName(person, session);
+          const key = shortKey(person.npub);
+          return (
           <article key={person.pubkey} className="poll-card !p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-medium">{person.name}</h2>
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-medium">{label}</h2>
                 <p className="mt-1 font-mono text-[11px] text-ink/45">
-                  {shortKey(person.npub)} | {person.votes.length} {person.votes.length === 1 ? "ballot" : "ballots"} | {when(person.lastAt)}
+                  {label === key ? "" : `${key} | `}
+                  {person.votes.length} {person.votes.length === 1 ? "ballot" : "ballots"} | {when(person.lastAt)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -119,7 +123,8 @@ export default function Community({ polls, ballots, onDraft }) {
               ))}
             </ul>
           </article>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

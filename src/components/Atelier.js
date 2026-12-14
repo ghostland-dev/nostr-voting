@@ -163,10 +163,10 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose, see
           const { total } = tally(poll, ballots);
           return (
             <article key={poll.id} className="poll-card !p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <p className="font-mono text-[11px] uppercase tracking-wider text-ink/45">
-                    {poll.category} | {total} votes | {remainingLabel(poll.endsAt)}
+                    {poll.category} | {total} {total === 1 ? "vote" : "votes"} | {remainingLabel(poll.endsAt)}
                   </p>
                   <h2 className="mt-1 text-lg font-medium leading-snug">{poll.title}</h2>
                 </div>

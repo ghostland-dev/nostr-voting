@@ -1,4 +1,13 @@
 import { nip19 } from "nostr-tools";
+import { shortKey } from "./nostr";
+
+export function displayName(person, session) {
+  if (session?.pk && person.pubkey === session.pk && session.name) return session.name;
+  if (!person.name || person.name === "Voter" || person.name === "Unnamed") {
+    return shortKey(person.npub || person.pubkey);
+  }
+  return person.name;
+}
 
 export function voterRoster(polls, ballots) {
   const pollsById = new Map(polls.map((poll) => [poll.id, poll]));
