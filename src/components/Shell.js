@@ -1,5 +1,6 @@
 import { levelOf } from "../lib/profile";
 import { shortKey } from "../lib/nostr";
+import Credit from "./Credit";
 import { Icon } from "./Icons";
 
 const LINKS = [
@@ -69,6 +70,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
         </div>
       </header>
       <main key={view} className="rise mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <Credit />
     </div>
   );
 }

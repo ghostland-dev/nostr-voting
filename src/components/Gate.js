@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { readPollId } from "../lib/invite";
+import Credit from "./Credit";
 import { Icon } from "./Icons";
 import { blockedMessage } from "../lib/moderation";
 import {
@@ -311,7 +312,10 @@ export default function Gate({ onEnter }) {
             </div>
           </div>
         )}
-        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is pseudonymous. Only real relay ballots are counted.</p>
+        <div>
+          <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is pseudonymous. Only real relay ballots are counted.</p>
+          <Credit />
+        </div>
       </section>
     </main>
   );
