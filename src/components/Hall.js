@@ -42,7 +42,7 @@ export default function Hall({ polls, ballots, onOpen, pubkey }) {
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-ink/65">
           The opening polls live in this browser.
-          What you seal is added to your passport, then offered to the relay.
+          A seal is a signed message offered to the relay. It is not a blockchain entry, and it is not anonymous.
         </p>
       </div>
 

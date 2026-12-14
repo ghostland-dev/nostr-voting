@@ -53,14 +53,14 @@ export default function Gate({ onEnter }) {
           The poll, <span className="italic text-lime">signed.</span>
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/80">
-          Every ballot is an event your key signs. One key, one vote.
-          Seals, streaks, and badges stay on your passport.
+          Every ballot is a signed message stored on a Nostr relay. There is no blockchain.
+          The public key, the name, and the choice stay readable.
         </p>
         <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3">
           {[
-            ["01", "One key", "one vote"],
-            ["02", "Public", "relay"],
-            ["03", "Seals", "to collect"],
+            ["01", "Signed", "message"],
+            ["02", "Public", "ballot"],
+            ["03", "No", "blockchain"],
           ].map(([index, title, detail]) => (
             <div key={index} className="rounded-2xl border border-white/10 px-3 py-3">
               <dt className="font-mono text-[11px] text-lime">{index}</dt>
@@ -102,8 +102,9 @@ export default function Gate({ onEnter }) {
               </button>
             </div>
             <p className="mt-6 text-sm leading-relaxed text-ink/60">
-              The secret key is made in the browser. The steward role opens the studio
-              on this machine. The project’s configured key stays a steward wherever it signs in.
+              The secret key is made in this browser and kept for this tab only.
+              Save the nsec. Closing the tab, or this update, asks you to enter it again.
+              The steward role opens the studio on this machine. The project’s configured key stays a steward wherever it signs in.
             </p>
           </div>
         )}
@@ -148,6 +149,7 @@ export default function Gate({ onEnter }) {
             <h2 className="display mt-3 text-5xl">Keep this key.</h2>
             <p className="mt-4 text-sm leading-relaxed text-ink/70">
               It signs your ballots. Nobody can recover it for you.
+              Save it before you enter. It is not kept in localStorage.
               {draft.admin ? " It also opens the studio." : ""}
             </p>
             <div className="mt-6 rounded-3xl bg-olive p-5 text-paper">
@@ -173,7 +175,7 @@ export default function Gate({ onEnter }) {
             </div>
           </div>
         )}
-        <p className="text-xs leading-relaxed text-ink/40">One vote per key. The opening polls are already on the table.</p>
+        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is not anonymous. The opening polls are already on the table.</p>
       </section>
     </main>
   );

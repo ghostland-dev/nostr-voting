@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nip19 } from "nostr-tools";
 import { isOpen, remainingLabel, tally } from "../lib/polls";
 
 const CATEGORIES = ["Network", "Clients", "Identity", "Rule", "Open"];
@@ -9,9 +10,10 @@ const empty = () => ({
   category: "Network",
   days: 3,
   options: ["", ""],
+  voters: "",
 });
 
-export default function Atelier({ polls, ballots, onCreate, onClose }) {
+export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
   const [draft, setDraft] = useState(empty);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,12 +31,25 @@ export default function Atelier({ polls, ballots, onCreate, onClose }) {
       setError("A clear title, and at least two choices.");
       return;
     }
+    const invited = draft.voters.split(/\s+/).filter(Boolean);
+    let voters;
+    try {
+      voters = invited.map((npub) => {
+        const { type, data } = nip19.decode(npub);
+        if (type !== "npub") throw new Error();
+        return data;
+      });
+    } catch {
+      setError("Each voter must be a valid npub.");
+      return;
+    }
     setError("");
     setBusy(true);
     await onCreate({
       title: draft.title.trim(),
       description: draft.description.trim(),
       category: draft.category,
+      voters,
       endsAt: Math.floor(Date.now() / 1000) + draft.days * 86400,
       options: options.map((label, index) => ({ id: `o${index + 1}`, label })),
     });
@@ -101,6 +116,15 @@ export default function Atelier({ polls, ballots, onCreate, onClose }) {
           )}
         </div>
         <label className="mt-4 block text-sm">
+          Invited voters (one npub per line, empty = open to all)
+          <textarea
+            className="field mt-2 min-h-16 font-mono text-xs"
+            value={draft.voters}
+            placeholder="npub1…"
+            onChange={(event) => setDraft({ ...draft, voters: event.target.value })}
+          />
+        </label>
+        <label className="mt-4 block text-sm">
           Duration
           <select
             className="field mt-2"
@@ -131,9 +155,11 @@ export default function Atelier({ polls, ballots, onCreate, onClose }) {
                   </p>
                   <h2 className="mt-1 text-lg font-medium leading-snug">{poll.title}</h2>
                 </div>
-                <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => onClose(poll)}>
-                  Close
-                </button>
+                {(poll.seed || poll.author === pubkey) && (
+                  <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => onClose(poll)}>
+                    Close
+                  </button>
+                )}
               </div>
             </article>
           );

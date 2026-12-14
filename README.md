@@ -1,6 +1,6 @@
 # Chamber
 
-A voting chamber on the [Nostr](https://github.com/nostr-protocol/nostr) protocol. Every ballot is a signed event. One key, one vote. The studio opens new polls, and the passport keeps the seals.
+A voting chamber on the [Nostr](https://github.com/nostr-protocol/nostr) protocol. A ballot is a signed message stored on relays. There is no blockchain. A vote is not anonymous: the public key, the display name, and the choice are readable.
 
 Published at [ghostland-dev.github.io/nostr-voting](https://ghostland-dev.github.io/nostr-voting/).
 
@@ -32,10 +32,10 @@ The steward studio: question, choices, duration, and polls already open.
 
 ## What the app does
 
-- **Identity.** A Nostr key is generated in the browser, or restored from an `nsec`. It does not leave the machine.
-- **Polls.** Four opening polls live locally, so the chamber is full on the first visit. A steward publishes more.
-- **Signed ballot.** The choice leaves as a kind 1 event, tagged `nostr-voting`, toward `nos.lol`, `relay.damus.io`, and `relay.nostr.band`. A key counts once per poll.
-- **Studio.** Title, context, two to six choices, duration, close. The steward role is local, except for the public key configured in the project, which stays a steward everywhere.
+- **Identity.** A Nostr key is generated in the browser, or restored from an `nsec`. The secret key stays in `sessionStorage` for the open tab. It is not written to `localStorage`. Save the `nsec` before updating: the next visit asks for it again.
+- **Polls.** Four opening polls live locally, so the chamber is full on the first visit. A steward publishes more. Only the author can close a poll they published.
+- **Signed ballot.** The choice leaves as a kind 1 event, tagged `nostr-voting`, toward `nos.lol`, `relay.damus.io`, and `relay.nostr.band`. One key is counted once. The event still shows that key, the name, and the choice.
+- **Studio.** Title, context, two to six choices, duration, an invite list, and close. An empty list lets every key vote, so one person can vote again with a new key. A filled list keeps only those public keys. The steward role is local, except for the public key configured in the project, which stays a steward everywhere.
 - **Honest relay.** If no relay answers, the ballot stays in the chamber and the interface says so.
 
 ## Gamification
@@ -58,7 +58,7 @@ Ranks run from Listener to Relay. Six badges mark the path: First seal, Regular 
 | Style | Tailwind CSS |
 | Protocol | nostr-tools 1.3 |
 | Feedback | react-hot-toast |
-| Hosting | Vercel |
+| Hosting | GitHub Pages |
 
 ## Run
 
@@ -97,7 +97,14 @@ docs/screenshots/        README captures
 
 ## Limits
 
-This is not an election. Anyone can create several keys. Public relays may ignore an event. The opening polls and the board memory are local data, not a relay result. Points are not published: they stay in `localStorage`.
+This is not an election, and it is not a blockchain. Ballots are signed messages on Nostr relays.
+
+- **No anonymity.** The public key, the display name, and the choice are readable. Anonymity is not implemented. It is the next priority.
+- **Several keys.** Without an invite list, one person can create several keys and vote several times. With a list, only those keys are counted.
+- **Close.** A close event counts only when the signer is the poll author. A close from another key is ignored. The opening polls are local samples with no author key, so a close still applies to them in this browser.
+- **Late ballots.** A ballot timestamped after `endsAt` is left out of the tally. The signer chooses that timestamp, so a backdated ballot still counts.
+- **Storage.** Points and the shared chamber stay in `localStorage`. The secret key does not. Before this update it was stored there in clear text. Save the `nsec`, then sign in again.
+- **Relays.** Public relays may ignore an event. The opening polls and the board memory are local data, not a relay result.
 
 ## Deploy
 

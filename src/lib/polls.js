@@ -9,6 +9,8 @@ export function tally(poll, ballots) {
   const unique = [];
   [...ballots]
     .filter((ballot) => ballot.pollId === poll.id)
+    .filter((ballot) => !poll.endsAt || ballot.createdAt <= poll.endsAt)
+    .filter((ballot) => !poll.voters?.length || poll.voters.includes(ballot.pubkey))
     .sort((a, b) => a.createdAt - b.createdAt)
     .forEach((ballot) => {
       if (seen.has(ballot.pubkey) || counts[ballot.optionId] === undefined) return;

@@ -73,6 +73,7 @@ export function sealPoll(sk, pk, draft) {
       authorName: draft.authorName,
       endsAt: draft.endsAt,
       options: draft.options,
+      voters: draft.voters,
     })
   );
   return {
@@ -87,6 +88,7 @@ export function sealPoll(sk, pk, draft) {
       createdAt: event.created_at,
       endsAt: draft.endsAt,
       options: draft.options,
+      voters: draft.voters,
     },
   };
 }
@@ -140,8 +142,9 @@ export function interpret(event) {
         title: String(data.title).slice(0, 160),
         description: String(data.description || "").slice(0, 600),
         category: String(data.category || "Chamber").slice(0, 32),
-        authorName: String(data.authorName || "Anonymous").slice(0, 40),
+        authorName: String(data.authorName || "Unnamed").slice(0, 40),
         author: event.pubkey,
+        voters: Array.isArray(data.voters) ? data.voters.map(String) : [],
         createdAt: event.created_at,
         endsAt: Number(data.endsAt) || event.created_at + 86400 * 3,
         options: data.options
@@ -168,7 +171,7 @@ export function interpret(event) {
     };
   }
   if (data.type === "close" && data.pollId) {
-    return { type: "close", pollId: String(data.pollId) };
+    return { type: "close", pollId: String(data.pollId), by: event.pubkey };
   }
   return null;
 }

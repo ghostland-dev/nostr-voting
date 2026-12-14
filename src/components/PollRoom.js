@@ -5,12 +5,13 @@ import { choiceOf, isOpen, remainingLabel, tally } from "../lib/polls";
 export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
   const mine = choiceOf(poll.id, pubkey, ballots);
   const open = isOpen(poll);
+  const invited = !poll.voters?.length || poll.voters.includes(pubkey);
   const { total } = tally(poll, ballots);
   const [picked, setPicked] = useState(mine?.optionId || "");
   const [busy, setBusy] = useState(false);
 
   const seal = async () => {
-    if (!picked || mine || !open || busy) return;
+    if (!picked || mine || !open || !invited || busy) return;
     setBusy(true);
     await onVote(poll, picked);
     setBusy(false);
@@ -40,7 +41,7 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
                 key={option.id}
                 type="button"
                 className={`option ${selected ? "is-picked" : ""} ${owned ? "is-mine" : ""}`}
-                disabled={!open || Boolean(mine)}
+                disabled={!open || !invited || Boolean(mine)}
                 onClick={() => setPicked(option.id)}
               >
                 <span className="font-mono text-xs text-ink/40">{String(index + 1).padStart(2, "0")}</span>
@@ -51,7 +52,12 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
           })}
         </div>
 
-        {open && !mine && (
+        {open && !mine && !invited && (
+          <p className="mt-6 rounded-2xl border border-copper px-4 py-3 text-sm text-copper">
+            Your key is not on the voter list for this poll.
+          </p>
+        )}
+        {open && !mine && invited && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink/60">Sealing is final for this key.</p>
             <button type="button" className="btn-lime" disabled={!picked || busy} onClick={seal}>
@@ -72,13 +78,13 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
       <aside className="poll-card h-fit">
         <p className="eyebrow">Tally</p>
         <p className="display mt-3 text-5xl">{total}</p>
-        <p className="text-sm text-ink/55">votes kept, one per key</p>
+        <p className="text-sm text-ink/55">votes kept, one per key, all readable</p>
         <div className="mt-6">
           <Bars poll={poll} ballots={ballots} emphasize={mine?.optionId} />
         </div>
         <p className="mt-6 text-xs leading-relaxed text-ink/50">
           Proposed by {poll.authorName}. The opening votes are a local sample.
-          Your ballot is signed and offered to the relay.
+          Your ballot is a signed message. The relay can show your key, your name, and your choice.
         </p>
       </aside>
     </div>

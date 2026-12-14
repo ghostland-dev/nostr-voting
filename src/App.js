@@ -51,7 +51,7 @@ export default function App() {
   const seeds = useMemo(() => openingPolls(), []);
   const seedBallots = useMemo(() => openingBallots(), []);
   const polls = useMemo(
-    () => mergePolls(seeds, ownedPolls).map((poll) => (closedIds.includes(poll.id) ? { ...poll, closed: true } : poll)),
+    () => mergePolls(seeds, ownedPolls).map((poll) => (closedIds.some((c) => c.pollId === poll.id && (poll.seed || c.by === poll.author)) ? { ...poll, closed: true } : poll)),
     [seeds, ownedPolls, closedIds]
   );
   const ballots = useMemo(() => mergeBallots(seedBallots, ownedBallots), [seedBallots, ownedBallots]);
@@ -87,7 +87,7 @@ export default function App() {
         found.forEach((item) => {
           if (item.type === "poll" && item.poll.options.length >= 2) nextPolls.push(item.poll);
           if (item.type === "ballot") nextBallots.push(item.ballot);
-          if (item.type === "close") nextClosed.push(item.pollId);
+          if (item.type === "close") nextClosed.push({ pollId: item.pollId, by: item.by });
         });
         if (nextPolls.length) {
           setOwnedPolls((prev) => mergePolls(prev, nextPolls));
@@ -96,7 +96,7 @@ export default function App() {
           setOwnedBallots((prev) => mergeBallots(prev, nextBallots));
         }
         if (nextClosed.length) {
-          setClosedIds((prev) => [...new Set([...prev, ...nextClosed])]);
+          setClosedIds((prev) => [...prev, ...nextClosed]);
         }
         setRelay(nextPolls.length || nextBallots.length ? "live" : "quiet");
       })
@@ -174,7 +174,7 @@ export default function App() {
   };
 
   const close = async (poll) => {
-    setClosedIds((prev) => (prev.includes(poll.id) ? prev : [...prev, poll.id]));
+    setClosedIds((prev) => [...prev, { pollId: poll.id, by: session.pk }]);
     const accepted = await pushEvent(sealClose(session.sk, session.pk, poll.id));
     ping(accepted ? "Relay" : "Chamber", accepted ? "Poll closed on the relay." : "Poll closed in the chamber.");
   };
@@ -213,7 +213,7 @@ export default function App() {
           {view === "passport" && <Passport session={session} profile={profile} />}
           {view === "board" && <Board session={session} profile={profile} />}
           {view === "atelier" && session.admin && (
-            <Atelier polls={polls} ballots={ballots} onCreate={create} onClose={close} />
+            <Atelier polls={polls} ballots={ballots} pubkey={session.pk} onCreate={create} onClose={close} />
           )}
         </Shell>
       )}
