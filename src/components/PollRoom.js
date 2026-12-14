@@ -97,13 +97,13 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
       <aside className="poll-card h-fit">
         <p className="eyebrow">Tally</p>
         <p className="display mt-3 text-5xl">{total}</p>
-        <p className="text-sm text-ink/55">votes kept, one per key, all readable</p>
+        <p className="text-sm text-ink/55">counts only, one per key</p>
         <div className="mt-6">
           <Bars poll={poll} ballots={ballots} emphasize={mine?.optionId} />
         </div>
         <p className="mt-6 text-xs leading-relaxed text-ink/50">
-          Proposed by {poll.authorName}. Your ballot is a signed message.
-          The relay can show your key, your name, and your choice.
+          Proposed by {poll.authorName}. The chamber shows the count, not the name beside the choice.
+          The signature on the relay still carries the public key.
         </p>
       </aside>
     </div>

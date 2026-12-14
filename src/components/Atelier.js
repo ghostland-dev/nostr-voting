@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { nip19 } from "nostr-tools";
 import { copyPollInvite } from "../lib/invite";
+import { blockedMessage } from "../lib/moderation";
 import { isOpen, remainingLabel, tally } from "../lib/polls";
 
 const CATEGORIES = ["Network", "Clients", "Identity", "Rule", "Open"];
@@ -37,6 +38,11 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose, see
     const options = draft.options.map((label) => label.trim()).filter(Boolean);
     if (draft.title.trim().length < 8 || options.length < 2) {
       setError("A clear title, and at least two choices.");
+      return;
+    }
+    const banned = blockedMessage([draft.title, draft.description, ...options]);
+    if (banned) {
+      setError(banned);
       return;
     }
     const invited = draft.voters.split(/\s+/).filter(Boolean);

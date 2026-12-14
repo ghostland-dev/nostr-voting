@@ -42,7 +42,7 @@ export default function Community({ polls, ballots, onDraft }) {
           <p className="eyebrow">Circle</p>
           <h1 className="display mt-2 text-5xl sm:text-6xl">People who voted.</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/65">
-            Each ballot keeps a name, a public key, and a choice. Find them here, invite the same circle again, or ask them for feedback.
+            People who sealed a ballot, without the choice they made. Invite them again, or ask the circle for feedback.
           </p>
         </div>
         <p className="font-mono text-sm text-ink/50">{people.length} {people.length === 1 ? "person" : "people"}</p>
@@ -114,8 +114,7 @@ export default function Community({ polls, ballots, onDraft }) {
               {person.votes.map((vote) => (
                 <li key={`${vote.pollId}-${vote.createdAt}`} className="text-sm leading-relaxed text-ink/75">
                   <span className="text-ink">{vote.title}</span>
-                  {": "}
-                  {vote.choice}
+                  {" | choice hidden"}
                 </li>
               ))}
             </ul>

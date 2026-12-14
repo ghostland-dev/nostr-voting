@@ -103,7 +103,8 @@ docs/screenshots/        README captures
 
 This is a community poll, not an election.
 
-- **Pseudonymous, not anonymous.** The public key, the display name, and the choice are readable on the relay. True anonymity would need another design, such as blind signatures or ring signatures. That is not built.
+- **Not fully anonymous.** The chamber shows counts, and it hides the choice next to a name. The ballot is still a signed relay event, so the public key is in the signature. True anonymity would need another design, such as blind signatures. That is not built.
+- **Language.** Insults, slurs, and direct threats are rejected in names, questions, and choices. A poll that contains them is not shown.
 - **Several keys.** Without an invite list, one person can create several keys and vote several times. With a list, only those keys are counted. A hand-sent ballot from outside the list is ignored.
 - **Close.** A close message is accepted only from the poll’s creator. The same attack from another key leaves the poll open.
 - **Late ballots.** A ballot dated after the deadline is left out of the tally. The voter writes that date, so a backdated ballot still counts. Serious use needs a trusted timestamp.

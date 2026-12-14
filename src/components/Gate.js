@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { readPollId } from "../lib/invite";
 import { Icon } from "./Icons";
+import { blockedMessage } from "../lib/moderation";
 import { createIdentity, identityFromSecret, readSecret, shortKey } from "../lib/nostr";
 
 export default function Gate({ onEnter }) {
@@ -17,6 +18,11 @@ export default function Gate({ onEnter }) {
       setError("Two letters are enough for a chamber name.");
       return;
     }
+    const banned = blockedMessage([trimmed]);
+    if (banned) {
+      setError(banned);
+      return;
+    }
     const identity = createIdentity();
     setDraft({ ...identity, name: trimmed, admin: admin || identity.admin });
     setError("");
@@ -25,8 +31,14 @@ export default function Gate({ onEnter }) {
 
   const login = () => {
     try {
+      const trimmed = name.trim();
+      const banned = blockedMessage([trimmed]);
+      if (banned) {
+        setError(banned);
+        return;
+      }
       const identity = identityFromSecret(readSecret(secret));
-      onEnter({ ...identity, name: name.trim() || "Signataire", admin: identity.admin });
+      onEnter({ ...identity, name: trimmed || "Voter", admin: identity.admin });
     } catch (err) {
       setError(err.message);
     }
@@ -56,7 +68,7 @@ export default function Gate({ onEnter }) {
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/80">
           Every ballot is a signed message on a Nostr relay. There is no blockchain.
-          Votes are pseudonymous: the public key, the name, and the choice stay readable.
+          The tally shows counts. It does not show who chose what.
         </p>
         <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3">
           {[

@@ -1,3 +1,4 @@
+import { blockedText } from "./moderation";
 import {
   SimplePool,
   generatePrivateKey,
@@ -107,7 +108,6 @@ export function sealBallot(sk, pk, ballot) {
       type: "ballot",
       pollId: ballot.pollId,
       optionId: ballot.optionId,
-      name: ballot.name,
     })
   );
   return { ...ballot, id: event.id, createdAt: event.created_at, event };
@@ -135,6 +135,8 @@ export function interpret(event) {
   }
   if (!data || data.app !== "nostr-voting") return null;
   if (data.type === "poll" && data.title && Array.isArray(data.options)) {
+    const labels = data.options.map((option) => option && option.label);
+    if (blockedText([data.title, data.description, data.authorName, ...labels].join(" "))) return null;
     return {
       type: "poll",
       poll: {
@@ -165,7 +167,7 @@ export function interpret(event) {
         pollId: String(data.pollId),
         optionId: String(data.optionId),
         pubkey: event.pubkey,
-        name: String(data.name || "Anonymous").slice(0, 40),
+        name: "Voter",
         createdAt: event.created_at,
       },
     };
