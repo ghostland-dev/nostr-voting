@@ -12,6 +12,7 @@ import { openingBallots, openingPolls } from "./data/seeds";
 import { pullChamber, pushEvent, sealBallot, sealClose, sealPoll } from "./lib/nostr";
 import { mergeBallots, mergePolls } from "./lib/polls";
 import { BADGES, blankProfile, grant } from "./lib/profile";
+import { readPollId, writePollId } from "./lib/invite";
 import { loadStore, saveStore } from "./lib/store";
 
 function ping(title, detail) {
@@ -45,6 +46,7 @@ export default function App() {
   const [closedIds, setClosedIds] = useState([]);
   const [view, setView] = useState("hall");
   const [activeId, setActiveId] = useState(null);
+  const [inviteId, setInviteId] = useState(() => readPollId());
   const [relay, setRelay] = useState("search");
   const [flourish, setFlourish] = useState(null);
 
@@ -126,18 +128,38 @@ export default function App() {
     return result;
   };
 
+  useEffect(() => {
+    if (!ready || !session || !inviteId) return;
+    setActiveId(inviteId);
+    setView("poll");
+  }, [ready, session, inviteId]);
+
   const enter = (identity) => {
     const { nsec, ...next } = identity;
     setSession(next);
     setProfile(hydrate(profiles[next.pk]));
+    if (readPollId()) {
+      setInviteId(readPollId());
+      setActiveId(readPollId());
+      setView("poll");
+      return;
+    }
     setView(next.admin ? "atelier" : "hall");
   };
 
   const openPoll = (id) => {
+    writePollId(id);
+    setInviteId(id);
     setActiveId(id);
     setView("poll");
     const result = applyGrant("read", { pollId: id });
     if (result.gained) ping("Reading", `+${result.gained} XP`);
+  };
+
+  const leavePoll = () => {
+    writePollId(null);
+    setInviteId(null);
+    setView("hall");
   };
 
   const vote = async (poll, optionId) => {
@@ -168,9 +190,9 @@ export default function App() {
     const accepted = await pushEvent(sealed.event);
     ping(
       accepted ? "Relay" : "Chamber",
-      accepted ? "The poll is live." : "Poll kept here. The relay did not answer."
+      accepted ? "The poll is live. Copy the invite link." : "Poll kept here. The relay did not answer."
     );
-    setView("hall");
+    openPoll(sealed.poll.id);
   };
 
   const close = async (poll) => {
@@ -194,21 +216,39 @@ export default function App() {
           profile={profile}
           relay={relay}
           view={view}
-          onView={setView}
+          onView={(next) => {
+            if (next !== "poll") {
+              writePollId(null);
+              setInviteId(null);
+            }
+            setView(next);
+          }}
           onLeave={() => {
             setSession(null);
             setView("hall");
           }}
         >
           {view === "hall" && <Hall polls={polls} ballots={ballots} onOpen={openPoll} pubkey={session.pk} />}
-          {view === "poll" && (
+          {view === "poll" && polls.some((item) => item.id === activeId) && (
             <PollRoom
-              poll={polls.find((item) => item.id === activeId) || polls[0]}
+              poll={polls.find((item) => item.id === activeId)}
               ballots={ballots}
               pubkey={session.pk}
-              onBack={() => setView("hall")}
+              onBack={leavePoll}
               onVote={vote}
             />
+          )}
+          {view === "poll" && !polls.some((item) => item.id === activeId) && (
+            <article className="poll-card">
+              <p className="eyebrow">Invite</p>
+              <h1 className="display mt-3 text-4xl">Looking for this poll.</h1>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink/70">
+                The chamber is asking the relays for it. If it was just published, it can take a moment.
+              </p>
+              <button type="button" className="btn-ghost mt-6" onClick={leavePoll}>
+                All polls
+              </button>
+            </article>
           )}
           {view === "passport" && <Passport session={session} profile={profile} />}
           {view === "board" && <Board session={session} profile={profile} />}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { readPollId } from "../lib/invite";
 import { createIdentity, identityFromSecret, readSecret, shortKey } from "../lib/nostr";
 
 export default function Gate({ onEnter }) {
@@ -78,6 +79,11 @@ export default function Gate({ onEnter }) {
           <div className="mx-auto w-full max-w-md">
             <p className="eyebrow">Enter</p>
             <h2 className="display mt-3 text-5xl">Your place in the chamber.</h2>
+            {readPollId() && (
+              <p className="mt-4 text-sm leading-relaxed text-ink/70">
+                This invite opens one poll. Create a key, or use the one you saved, then seal a choice.
+              </p>
+            )}
             <label className="mt-8 block text-sm" htmlFor="chamber-name">
               Chamber name
               <input

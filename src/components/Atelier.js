@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { nip19 } from "nostr-tools";
+import { copyPollInvite } from "../lib/invite";
 import { isOpen, remainingLabel, tally } from "../lib/polls";
 
 const CATEGORIES = ["Network", "Clients", "Identity", "Rule", "Open"];
@@ -17,6 +18,7 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
   const [draft, setDraft] = useState(empty);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
 
   const setOption = (index, value) => {
     const options = draft.options.slice();
@@ -117,6 +119,7 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
         </div>
         <label className="mt-4 block text-sm">
           Invited voters (one npub per line, empty = open to all)
+          <span className="mt-1 block text-ink/55">After publishing, copy the invite link and send it to them.</span>
           <textarea
             className="field mt-2 min-h-16 font-mono text-xs"
             value={draft.voters}
@@ -155,11 +158,23 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
                   </p>
                   <h2 className="mt-1 text-lg font-medium leading-snug">{poll.title}</h2>
                 </div>
-                {(poll.seed || poll.author === pubkey) && (
-                  <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => onClose(poll)}>
-                    Close
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    className="btn-ghost !px-3 !py-2 text-sm"
+                    onClick={async () => {
+                      const { copied } = await copyPollInvite(poll.id);
+                      setCopiedId(copied ? poll.id : "");
+                    }}
+                  >
+                    {copiedId === poll.id ? "Link copied" : "Copy link"}
                   </button>
-                )}
+                  {(poll.seed || poll.author === pubkey) && (
+                    <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => onClose(poll)}>
+                      Close
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           );

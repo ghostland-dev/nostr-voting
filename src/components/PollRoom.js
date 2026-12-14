@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bars } from "./Bits";
+import { copyPollInvite } from "../lib/invite";
 import { choiceOf, isOpen, remainingLabel, tally } from "../lib/polls";
 
 export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
@@ -9,6 +10,12 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
   const { total } = tally(poll, ballots);
   const [picked, setPicked] = useState(mine?.optionId || "");
   const [busy, setBusy] = useState(false);
+  const [inviteNote, setInviteNote] = useState("");
+
+  const share = async () => {
+    const { link, copied } = await copyPollInvite(poll.id);
+    setInviteNote(copied ? "Invite link copied." : link);
+  };
 
   const seal = async () => {
     if (!picked || mine || !open || !invited || busy) return;
@@ -20,9 +27,15 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
       <article className="poll-card">
-        <button type="button" className="text-sm text-ink/55" onClick={onBack}>
-          ← All polls
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="text-sm text-ink/55" onClick={onBack}>
+            ← All polls
+          </button>
+          <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={share}>
+            Copy invite link
+          </button>
+        </div>
+        {inviteNote && <p className="mt-3 break-all text-sm text-ink/70">{inviteNote}</p>}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <p className="eyebrow">{poll.category}</p>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink/45">
