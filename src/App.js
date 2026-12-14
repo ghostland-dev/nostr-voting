@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import Atelier from "./components/Atelier";
+import Community from "./components/Community";
 import { Flourish } from "./components/Bits";
 import Board from "./components/Board";
 import Gate from "./components/Gate";
@@ -47,6 +48,7 @@ export default function App() {
   const [view, setView] = useState("hall");
   const [activeId, setActiveId] = useState(null);
   const [inviteId, setInviteId] = useState(() => readPollId());
+  const [studioSeed, setStudioSeed] = useState(null);
   const [relay, setRelay] = useState("search");
   const [flourish, setFlourish] = useState(null);
 
@@ -252,8 +254,25 @@ export default function App() {
           )}
           {view === "passport" && <Passport session={session} profile={profile} />}
           {view === "board" && <Board session={session} profile={profile} />}
+          {view === "community" && session.admin && (
+            <Community
+              polls={polls}
+              ballots={ballots}
+              onDraft={(draft) => {
+                setStudioSeed({ at: Date.now(), draft });
+                setView("atelier");
+              }}
+            />
+          )}
           {view === "atelier" && session.admin && (
-            <Atelier polls={polls} ballots={ballots} pubkey={session.pk} onCreate={create} onClose={close} />
+            <Atelier
+              polls={polls}
+              ballots={ballots}
+              pubkey={session.pk}
+              onCreate={create}
+              onClose={close}
+              seed={studioSeed}
+            />
           )}
         </Shell>
       )}

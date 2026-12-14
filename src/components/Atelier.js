@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { nip19 } from "nostr-tools";
 import { copyPollInvite } from "../lib/invite";
 import { isOpen, remainingLabel, tally } from "../lib/polls";
@@ -14,11 +14,17 @@ const empty = () => ({
   voters: "",
 });
 
-export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
-  const [draft, setDraft] = useState(empty);
+export default function Atelier({ polls, ballots, pubkey, onCreate, onClose, seed }) {
+  const [draft, setDraft] = useState(() => (seed?.draft ? { ...empty(), ...seed.draft } : empty()));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState("");
+
+  useEffect(() => {
+    if (!seed?.draft) return;
+    setDraft({ ...empty(), ...seed.draft });
+    setError("");
+  }, [seed]);
 
   const setOption = (index, value) => {
     const options = draft.options.slice();

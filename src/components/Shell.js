@@ -40,6 +40,15 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
           {session.admin && (
             <button
               type="button"
+              className={`nav-link ${view === "community" ? "is-on" : ""}`}
+              onClick={() => onView("community")}
+            >
+              Circle
+            </button>
+          )}
+          {session.admin && (
+            <button
+              type="button"
               className={`nav-link ${view === "atelier" ? "is-on" : ""}`}
               onClick={() => onView("atelier")}
             >
