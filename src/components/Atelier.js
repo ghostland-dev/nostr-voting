@@ -175,7 +175,7 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose, see
                   >
                     {copiedId === poll.id ? "Link copied" : "Copy link"}
                   </button>
-                  {(poll.seed || poll.author === pubkey) && (
+                  {poll.author === pubkey && (
                     <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={() => onClose(poll)}>
                       Close
                     </button>

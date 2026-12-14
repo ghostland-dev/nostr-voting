@@ -191,7 +191,7 @@ export default function Gate({ onEnter }) {
             </div>
           </div>
         )}
-        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is pseudonymous. Sample polls stay apart from relay polls.</p>
+        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is pseudonymous. Only real relay ballots are counted.</p>
       </section>
     </main>
   );

@@ -82,7 +82,7 @@ export default function Community({ polls, ballots, onDraft }) {
       {people.length === 0 && (
         <article className="poll-card">
           <p className="text-sm leading-relaxed text-ink/70">
-            No signed ballot yet. Sample votes stay out of this circle. When someone seals a choice, their key appears here.
+            No signed ballot yet. When someone seals a choice on a real poll, their key appears here.
           </p>
         </article>
       )}
@@ -114,8 +114,7 @@ export default function Community({ polls, ballots, onDraft }) {
               {person.votes.map((vote) => (
                 <li key={`${vote.pollId}-${vote.createdAt}`} className="text-sm leading-relaxed text-ink/75">
                   <span className="text-ink">{vote.title}</span>
-                  {vote.sample ? " (sample)" : ""}
-                  {" : "}
+                  {": "}
                   {vote.choice}
                 </li>
               ))}

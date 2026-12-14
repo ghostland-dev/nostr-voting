@@ -26,7 +26,7 @@ The passport: rank, streak, quests, badges.
 
 ![Passport](docs/screenshots/passeport.png)
 
-The board places your vote against the opening memory.
+The board ranks people by the ballots they actually sealed.
 
 ![Board](docs/screenshots/tableau.png)
 
@@ -37,7 +37,7 @@ The steward studio: question, choices, duration, and polls already open.
 ## What the app does
 
 - **Identity.** A Nostr key is generated in the browser, or restored from an `nsec`. The secret key stays in `sessionStorage` for the open tab. It is not written to `localStorage`. Save the `nsec` before updating: the next visit asks for it again.
-- **Polls.** Four opening polls live locally, so the chamber is full on the first visit. A steward publishes more. Only the author can close a poll they published.
+- **Polls.** The hall shows only polls published by a real key. Only the author can close a poll they published. An empty hall means nobody has published yet.
 - **Signed ballot.** The choice leaves as an ordinary kind 1 note, tagged `nostr-voting`, toward `nos.lol`, `relay.damus.io`, and `relay.nostr.band`. One key is counted once. The note can also appear in a social feed. The event shows the key, the name, and the choice.
 - **Studio.** Title, context, two to six choices, duration, an invite list, and close. An empty list lets every key vote, so one person can vote again with a new key. A filled list keeps only those public keys. The steward role is local, except for the public key configured in the project, which stays a steward everywhere.
 - **Honest relay.** If no relay answers, the ballot stays in the chamber and the interface says so.
@@ -52,7 +52,7 @@ Points live in the browser, attached to the key.
 | Seal a ballot | 40 XP |
 | Publish a poll | 80 XP |
 
-Ranks run from Listener to Relay. Six badges mark the path: First seal, Regular voice, Night watch, Quill, Reader, Hundred seals. A streak counts the days you come back. The board compares that path with five sample figures, clearly labeled as samples.
+Ranks run from Listener to Relay. Six badges mark the path: First seal, Regular voice, Night watch, Quill, Reader, Hundred seals. A streak counts the days you come back. The board ranks real voters by the number of ballots they sealed.
 
 ## Stack
 
@@ -95,7 +95,7 @@ src/
   lib/nostr.js           Signing, publish, read
   lib/profile.js         Ranks, badges, quests
   lib/polls.js           Tally, one vote per key
-  data/seeds.js          Opening polls
+  data/                  Local fixtures are not used for the hall
 docs/screenshots/        README captures
 ```
 
@@ -105,19 +105,18 @@ This is a community poll, not an election.
 
 - **Pseudonymous, not anonymous.** The public key, the display name, and the choice are readable on the relay. True anonymity would need another design, such as blind signatures or ring signatures. That is not built.
 - **Several keys.** Without an invite list, one person can create several keys and vote several times. With a list, only those keys are counted. A hand-sent ballot from outside the list is ignored.
-- **Close.** A close message is accepted only from the poll’s creator. The same attack from another key leaves the poll open. The built-in samples have no creator key, so a close still applies to them in this browser.
+- **Close.** A close message is accepted only from the poll’s creator. The same attack from another key leaves the poll open.
 - **Late ballots.** A ballot dated after the deadline is left out of the tally. The voter writes that date, so a backdated ballot still counts. Serious use needs a trusted timestamp.
 - **Secret key.** It stays in `sessionStorage` and disappears with the tab. It is no longer stored in clear text in `localStorage`. Any script injected into the page can still read it while the tab is open. A NIP-07 signer extension would keep the key out of the app. Save the `nsec` before updating, then sign in again.
 - **Kind 1 notes.** Polls and ballots are ordinary notes. They can show up in social feeds. The Nostr poll format is [NIP-88](https://github.com/nostr-protocol/nips/blob/master/88.md).
-- **Samples.** The opening polls and their votes live in this browser. They are listed apart from polls published to a relay. The board’s five figures are samples too.
-- **Relays.** Public relays may ignore an event.
+- **Relays.** Public relays may ignore an event. If the hall is empty, no real poll has been stored yet.
 
 ## What comes next
 
 1. Anonymous ballots.
 2. Signing through a NIP-07 extension, so the app never sees the secret key.
 3. NIP-88, instead of ordinary notes.
-4. Keep sample votes out of any tally that also holds a real ballot.
+4. Keep the tally limited to ballots the relay actually accepted.
 5. Automated tests.
 
 ## Deploy

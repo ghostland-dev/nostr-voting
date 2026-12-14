@@ -9,7 +9,6 @@ import Hall from "./components/Hall";
 import Passport from "./components/Passport";
 import PollRoom from "./components/PollRoom";
 import Shell from "./components/Shell";
-import { openingBallots, openingPolls } from "./data/seeds";
 import { pullChamber, pushEvent, sealBallot, sealClose, sealPoll } from "./lib/nostr";
 import { mergeBallots, mergePolls } from "./lib/polls";
 import { BADGES, blankProfile, grant } from "./lib/profile";
@@ -52,13 +51,14 @@ export default function App() {
   const [relay, setRelay] = useState("search");
   const [flourish, setFlourish] = useState(null);
 
-  const seeds = useMemo(() => openingPolls(), []);
-  const seedBallots = useMemo(() => openingBallots(), []);
   const polls = useMemo(
-    () => mergePolls(seeds, ownedPolls).map((poll) => (closedIds.some((c) => c.pollId === poll.id && (poll.seed || c.by === poll.author)) ? { ...poll, closed: true } : poll)),
-    [seeds, ownedPolls, closedIds]
+    () => mergePolls([], ownedPolls).map((poll) => (closedIds.some((c) => c.pollId === poll.id && c.by === poll.author) ? { ...poll, closed: true } : poll)),
+    [ownedPolls, closedIds]
   );
-  const ballots = useMemo(() => mergeBallots(seedBallots, ownedBallots), [seedBallots, ownedBallots]);
+  const ballots = useMemo(
+    () => mergeBallots([], ownedBallots).filter((ballot) => !ballot.seed && !String(ballot.pollId).startsWith("seed-")),
+    [ownedBallots]
+  );
 
   useEffect(() => {
     const saved = loadStore();
@@ -67,8 +67,12 @@ export default function App() {
       setProfile(hydrate(saved.profiles?.[saved.session.pk]));
     }
     if (saved?.profiles) setProfiles(saved.profiles);
-    if (Array.isArray(saved?.polls)) setOwnedPolls(saved.polls);
-    if (Array.isArray(saved?.ballots)) setOwnedBallots(saved.ballots);
+    if (Array.isArray(saved?.polls)) {
+      setOwnedPolls(saved.polls.filter((poll) => !poll.seed && !String(poll.id).startsWith("seed-")));
+    }
+    if (Array.isArray(saved?.ballots)) {
+      setOwnedBallots(saved.ballots.filter((ballot) => !ballot.seed && !String(ballot.pollId).startsWith("seed-")));
+    }
     if (Array.isArray(saved?.closedIds)) setClosedIds(saved.closedIds);
     setReady(true);
   }, []);
@@ -255,7 +259,7 @@ export default function App() {
             </article>
           )}
           {view === "passport" && <Passport session={session} profile={profile} />}
-          {view === "board" && <Board session={session} profile={profile} />}
+          {view === "board" && <Board session={session} profile={profile} polls={polls} ballots={ballots} />}
           {view === "community" && session.admin && (
             <Community
               polls={polls}

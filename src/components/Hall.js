@@ -42,7 +42,6 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         <p className="font-mono text-xs text-ink/50">
-          {poll.seed ? "Sample | " : ""}
           {total} votes | {poll.authorName}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -58,10 +57,8 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
 }
 
 export default function Hall({ polls, ballots, onOpen, pubkey, profile }) {
-  const live = polls.filter((poll) => !poll.seed);
-  const samples = polls.filter((poll) => poll.seed);
-  const open = live.filter((poll) => isOpen(poll));
-  const closed = live.filter((poll) => !isOpen(poll));
+  const open = polls.filter((poll) => isOpen(poll));
+  const closed = polls.filter((poll) => !isOpen(poll));
   const [hero, ...rest] = open;
   const level = profile ? levelOf(profile.xp) : null;
   const nextQuest = profile ? questsFor(profile).find((quest) => !quest.done) : null;
@@ -91,8 +88,8 @@ export default function Hall({ polls, ballots, onOpen, pubkey, profile }) {
 
       {!hero && (
         <p className="max-w-xl text-sm leading-relaxed text-ink/65">
-          No relay poll is open yet. A steward can publish one from the studio.
-          The samples further down live in this browser. They are not relay results.
+          No poll is open yet. A steward publishes one from the studio.
+          Only signed ballots from the relays are counted.
         </p>
       )}
 
@@ -128,19 +125,6 @@ export default function Hall({ polls, ballots, onOpen, pubkey, profile }) {
         </section>
       )}
 
-      {samples.length > 0 && (
-        <section className="mt-10">
-          <p className="eyebrow">Built-in samples</p>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            These polls and their votes live in this browser. They are not relay results, and they are not mixed into a published tally.
-          </p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {samples.map((poll) => (
-              <Card key={poll.id} poll={poll} ballots={ballots} onOpen={onOpen} pubkey={pubkey} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
