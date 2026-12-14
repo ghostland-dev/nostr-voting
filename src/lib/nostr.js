@@ -32,16 +32,16 @@ export function createIdentity() {
 
 export function readSecret(input) {
   const value = input.trim();
-  if (!value) throw new Error("Paste a key to enter.");
+  if (!value) throw new Error("Paste the key you saved, and we will open the door.");
   if (value.startsWith("nsec")) {
     const decoded = nip19.decode(value);
     if (decoded.type !== "nsec" || typeof decoded.data !== "string") {
-      throw new Error("This nsec key cannot be read.");
+      throw new Error("This nsec could not be read. Copy it again, with nothing extra around it.");
     }
     return decoded.data;
   }
   if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
-  throw new Error("Use an nsec key, or a hex secret key.");
+  throw new Error("That does not look like a saved key yet. Paste the nsec you copied.");
 }
 
 async function signed(sk, pk, tags, content) {
@@ -54,16 +54,34 @@ async function signed(sk, pk, tags, content) {
   };
   event.id = getEventHash(event);
   if (!sk) {
-    if (!window.nostr?.signEvent) throw new Error("A signer extension is required for this key.");
+    if (!window.nostr?.signEvent) throw new Error("Your signer did not answer. Open it, then try once more.");
     return window.nostr.signEvent(event);
   }
   event.sig = signEvent(event, sk);
   return event;
 }
 
+export function hasSigner() {
+  return Boolean(typeof window !== "undefined" && window.nostr?.getPublicKey);
+}
+
+export function signerInstall() {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (/Firefox\//.test(ua)) {
+    return { name: "Alby", href: "https://addons.mozilla.org/firefox/addon/alby/" };
+  }
+  if (/Chrome|Chromium|Edg\//.test(ua)) {
+    return {
+      name: "Alby",
+      href: "https://chromewebstore.google.com/detail/alby-bitcoin-wallet-for-l/iokeahhehimjnekafflcihljlcjccdbe",
+    };
+  }
+  return { name: "Alby", href: "https://getalby.com/alby-extension" };
+}
+
 export async function identityFromExtension() {
   if (!window.nostr?.getPublicKey) {
-    throw new Error("Install a NIP-07 signer, such as Alby or nos2x.");
+    throw new Error("No signer in this browser yet.");
   }
   const pk = await window.nostr.getPublicKey();
   return {

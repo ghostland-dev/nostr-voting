@@ -68,7 +68,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
           </button>
         </div>
       </header>
-      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <main key={view} className="rise mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6">{children}</main>
     </div>
   );
 }

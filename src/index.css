@@ -245,6 +245,9 @@ h1, h2, h3, p, button, li, label { overflow-wrap: break-word; }
 }
 .npub-leave { letter-spacing: 0.14em; text-transform: uppercase; color: var(--copper); }
 .relay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 999px;
   padding: 4px 10px;
   font-family: "IBM Plex Mono", monospace;
@@ -253,6 +256,16 @@ h1, h2, h3, p, button, li, label { overflow-wrap: break-word; }
   text-transform: uppercase;
   background: rgba(28, 25, 21, 0.06);
 }
+.relay-pill.is-search::before,
+.relay-pill.is-live::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: currentColor;
+}
+.relay-pill.is-search::before { animation: node-pulse 1.4s ease-in-out infinite; }
+.relay-pill.is-live::before { background: var(--olive); }
 .relay-pill.is-live { background: var(--lime); }
 .relay-pill.is-search { background: #f3d7b0; }
 
@@ -456,6 +469,24 @@ h1, h2, h3, p, button, li, label { overflow-wrap: break-word; }
 }
 @keyframes drift {
   to { transform: translateY(-46px) scale(0.3); opacity: 0; }
+}
+
+a.btn-lime, a.btn-ink, a.btn-ghost { text-decoration: none; }
+
+.sky-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-pulse 2.8s ease-in-out infinite;
+}
+.rise { animation: rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes node-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
