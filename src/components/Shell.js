@@ -51,7 +51,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
           <div className="hidden text-right sm:block">
             <p className="text-sm font-medium">{session.name}</p>
             <p className="font-mono text-[11px] text-ink/50">
-              {level.current.name} · {profile.xp} XP
+              {level.current.name} | {profile.xp} XP
             </p>
           </div>
           <button type="button" className="npub" onClick={() => onLeave()} title={session.npub}>

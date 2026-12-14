@@ -151,7 +151,7 @@ export default function Atelier({ polls, ballots, pubkey, onCreate, onClose }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-ink/45">
-                    {poll.category} · {total} votes · {remainingLabel(poll.endsAt)}
+                    {poll.category} | {total} votes | {remainingLabel(poll.endsAt)}
                   </p>
                   <h2 className="mt-1 text-lg font-medium leading-snug">{poll.title}</h2>
                 </div>

@@ -16,7 +16,7 @@ export default function Board({ session, profile }) {
           <div className="mt-auto pt-8">
             <p className="text-lg">{session.name}</p>
             <p className="font-mono text-sm text-ink/60">
-              {level.current.name} · {profile.xp} XP · {profile.votes === 0 ? "no ballots" : `${profile.votes} ballot${profile.votes > 1 ? "s" : ""}`}
+              {level.current.name} | {profile.xp} XP | {profile.votes === 0 ? "no ballots" : `${profile.votes} ballot${profile.votes > 1 ? "s" : ""}`}
             </p>
           </div>
         </article>

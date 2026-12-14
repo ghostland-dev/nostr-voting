@@ -34,8 +34,8 @@ export default function Gate({ onEnter }) {
     <main className="gate">
       <section className="gate-poster">
         <div className="flex items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-lime">Nostr · voting chamber</p>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-paper/50">nos.lol · damus</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-lime">Nostr | voting chamber</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-paper/50">nos.lol | damus</p>
         </div>
         <svg className="sky" viewBox="0 0 680 250" fill="none" aria-hidden="true">
           <path d="M70 170 L200 78 L350 142 L520 58 L620 128" stroke="rgba(223,242,90,0.55)" strokeWidth="1.4" />
@@ -73,7 +73,7 @@ export default function Gate({ onEnter }) {
       </section>
 
       <section className="gate-form">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink/40">Open hall · this browser</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink/40">Open hall | this browser</p>
         {step === "home" && (
           <div className="mx-auto w-full max-w-md">
             <p className="eyebrow">Enter</p>

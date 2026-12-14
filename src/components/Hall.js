@@ -20,8 +20,8 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         <p className="font-mono text-xs text-ink/50">
-          {poll.seed ? "Sample · " : ""}
-          {total} votes · {poll.authorName}
+          {poll.seed ? "Sample | " : ""}
+          {total} votes | {poll.authorName}
         </p>
         <button type="button" className="btn-ink !px-4 !py-2 text-sm" onClick={() => onOpen(poll.id)}>
           {mine ? "See my seal" : open ? "Vote" : "Read the archive"}

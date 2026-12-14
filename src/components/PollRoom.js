@@ -26,7 +26,7 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <p className="eyebrow">{poll.category}</p>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink/45">
-            {open ? remainingLabel(poll.endsAt) : "Closed"} · {total} votes
+            {open ? remainingLabel(poll.endsAt) : "Closed"} | {total} votes
           </p>
         </div>
         <h1 className="display mt-4 text-4xl sm:text-6xl">{poll.title}</h1>
