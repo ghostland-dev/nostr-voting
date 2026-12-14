@@ -16,7 +16,16 @@ export const BADGES = [
   { id: "hundred", name: "Hundred seals", hint: "Pass 100 experience points", test: (p) => p.xp >= 100 },
 ];
 
-const GAINS = { vote: 40, read: 10, create: 80 };
+const GAINS = { vote: 40, read: 10, create: 80, visit: 15 };
+
+const METERS = {
+  "first-seal": (p) => [p.votes, 1],
+  regular: (p) => [p.votes, 3],
+  watcher: (p) => [p.streak, 2],
+  quill: (p) => [p.pollsCreated, 1],
+  reader: (p) => [p.opened.length, 3],
+  hundred: (p) => [p.xp, 100],
+};
 
 export function blankProfile() {
   return {
@@ -81,12 +90,22 @@ export function grant(profile, kind, extra = {}) {
   return { profile: next, unlocked, gained: next.xp - base.xp };
 }
 
-export function questsFor(profile) {
+export function progressOf(profile) {
   const p = { ...blankProfile(), ...profile, opened: profile?.opened || [] };
+  return BADGES.map((badge) => {
+    const [value, goal] = METERS[badge.id](p);
+    const current = Math.min(value, goal);
+    return { ...badge, current, goal, ratio: goal ? current / goal : 0 };
+  });
+}
+
+export function questsFor(profile) {
+  const marks = progressOf(profile);
+  const byId = Object.fromEntries(marks.map((mark) => [mark.id, mark]));
   return [
-    { id: "vote", label: "Seal a ballot", detail: "+40 XP", done: p.votes >= 1 },
-    { id: "read", label: "Open three polls", detail: "+10 XP each", done: p.opened.length >= 3 },
-    { id: "streak", label: "Come back tomorrow", detail: "a two-day streak", done: p.streak >= 2 },
-    { id: "create", label: "Open a poll", detail: "+80 XP", done: p.pollsCreated >= 1 },
+    { id: "vote", label: "Seal a ballot", detail: "+40 XP", done: byId["first-seal"].ratio === 1, current: byId["first-seal"].current, goal: byId["first-seal"].goal },
+    { id: "read", label: "Open three polls", detail: "+10 XP each", done: byId.reader.ratio === 1, current: byId.reader.current, goal: byId.reader.goal },
+    { id: "streak", label: "Come back tomorrow", detail: "+15 XP a day", done: byId.watcher.ratio === 1, current: byId.watcher.current, goal: byId.watcher.goal },
+    { id: "create", label: "Open a poll", detail: "+80 XP", done: byId.quill.ratio === 1, current: byId.quill.current, goal: byId.quill.goal },
   ];
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { readPollId } from "../lib/invite";
 import { Icon } from "./Icons";
 import { blockedMessage } from "../lib/moderation";
-import { createIdentity, identityFromSecret, readSecret, shortKey } from "../lib/nostr";
+import { createIdentity, identityFromExtension, identityFromSecret, readSecret, shortKey } from "../lib/nostr";
 
 export default function Gate({ onEnter }) {
   const [step, setStep] = useState("home");
@@ -27,6 +27,25 @@ export default function Gate({ onEnter }) {
     setDraft({ ...identity, name: trimmed, admin: admin || identity.admin });
     setError("");
     setStep("reveal");
+  };
+
+  const extension = async () => {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setError("Two letters are enough for a chamber name.");
+      return;
+    }
+    const banned = blockedMessage([trimmed]);
+    if (banned) {
+      setError(banned);
+      return;
+    }
+    try {
+      const identity = await identityFromExtension();
+      onEnter({ ...identity, name: trimmed });
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const login = () => {
@@ -127,6 +146,10 @@ export default function Gate({ onEnter }) {
               <button type="button" className="btn-ghost with-icon" onClick={() => { setError(""); setStep("login"); }}>
                 <Icon name="seal" size={16} />
                 I already have a key
+              </button>
+              <button type="button" className="btn-ghost with-icon" onClick={extension}>
+                <Icon name="key" size={16} />
+                Use a signer extension
               </button>
             </div>
             <p className="mt-6 text-sm leading-relaxed text-ink/60">

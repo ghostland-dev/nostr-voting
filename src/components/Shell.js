@@ -36,7 +36,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               onClick={() => onView(link.id)}
             >
               <Icon name={link.icon} size={15} />
-              {link.label}
+              <span className="nav-label">{link.label}</span>
             </button>
           ))}
           {session.admin && (
@@ -46,7 +46,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               onClick={() => onView("community")}
             >
               <Icon name="circle" size={15} />
-              Circle
+              <span className="nav-label">Circle</span>
             </button>
           )}
           {session.admin && (
@@ -56,7 +56,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               onClick={() => onView("atelier")}
             >
               <Icon name="studio" size={15} />
-              Studio
+              <span className="nav-label">Studio</span>
             </button>
           )}
         </nav>

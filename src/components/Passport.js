@@ -1,4 +1,4 @@
-import { BADGES, levelOf, questsFor } from "../lib/profile";
+import { LEVELS, levelOf, progressOf, questsFor } from "../lib/profile";
 import { shortKey } from "../lib/nostr";
 import { Ring } from "./Bits";
 import { BADGE_ICONS, Icon } from "./Icons";
@@ -6,7 +6,9 @@ import { BADGE_ICONS, Icon } from "./Icons";
 export default function Passport({ session, profile }) {
   const level = levelOf(profile.xp);
   const quests = questsFor(profile);
+  const marks = progressOf(profile);
   const done = quests.filter((quest) => quest.done).length;
+  const ownedCount = marks.filter((mark) => mark.ratio === 1).length;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
@@ -31,6 +33,13 @@ export default function Passport({ session, profile }) {
             </div>
           </div>
         </div>
+        <ol className="rank-path">
+          {LEVELS.map((rank) => (
+            <li key={rank.name} className={profile.xp >= rank.min ? "is-on" : ""}>
+              {rank.name}
+            </li>
+          ))}
+        </ol>
         <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
           {[
             [profile.votes, "Ballots"],
@@ -58,22 +67,32 @@ export default function Passport({ session, profile }) {
             {quests.map((quest) => (
               <li key={quest.id} className={`quest ${quest.done ? "is-done" : ""}`}>
                 <Icon name={quest.done ? "check" : "open"} size={16} />
-                <span>{quest.label}</span>
+                <span>
+                  {quest.label}
+                  <small className="mt-1 block text-ink/45">{quest.current}/{quest.goal}</small>
+                </span>
                 <em>{quest.detail}</em>
               </li>
             ))}
           </ul>
         </section>
         <section className="poll-card">
-          <p className="eyebrow">Badges</p>
+          <div className="flex items-end justify-between">
+            <p className="eyebrow">Badges</p>
+            <p className="font-mono text-sm">{ownedCount}/{marks.length}</p>
+          </div>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {BADGES.map((badge) => {
-              const owned = profile.seenBadges?.includes(badge.id) || badge.test(profile);
+            {marks.map((badge) => {
+              const owned = badge.ratio === 1;
               return (
                 <li key={badge.id} className={`badge ${owned ? "is-owned" : ""}`}>
                   <span className="badge-mark"><Icon name={BADGE_ICONS[badge.id]} size={16} /></span>
                   <strong>{badge.name}</strong>
                   <span>{badge.hint}</span>
+                  <span className="xp-track">
+                    <span style={{ width: `${Math.round(badge.ratio * 100)}%` }} />
+                  </span>
+                  <span className="font-mono text-[11px]">{badge.current}/{badge.goal}</span>
                 </li>
               );
             })}

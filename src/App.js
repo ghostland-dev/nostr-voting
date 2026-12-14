@@ -11,7 +11,7 @@ import PollRoom from "./components/PollRoom";
 import Shell from "./components/Shell";
 import { pullChamber, pushEvent, sealBallot, sealClose, sealPoll } from "./lib/nostr";
 import { mergeBallots, mergePolls } from "./lib/polls";
-import { BADGES, blankProfile, grant } from "./lib/profile";
+import { BADGES, blankProfile, grant, todayKey } from "./lib/profile";
 import { readPollId, writePollId } from "./lib/invite";
 import { loadStore, saveStore } from "./lib/store";
 
@@ -140,6 +140,18 @@ export default function App() {
     setView("poll");
   }, [ready, session, inviteId]);
 
+  useEffect(() => {
+    if (!ready || !session || profile.lastDay === todayKey()) return;
+    const result = grant(profile, "visit");
+    setProfile(result.profile);
+    setProfiles((prev) => ({ ...prev, [session.pk]: result.profile }));
+    if (result.gained) ping("Streak", `Day ${result.profile.streak}. +${result.gained} XP`);
+    result.unlocked.forEach((id) => {
+      const badge = BADGES.find((item) => item.id === id);
+      if (badge) ping("Badge", badge.name);
+    });
+  }, [ready, session, profile]);
+
   const enter = (identity) => {
     const { nsec, ...next } = identity;
     setSession(next);
@@ -169,13 +181,19 @@ export default function App() {
   };
 
   const vote = async (poll, optionId) => {
-    const sealed = sealBallot(session.sk, session.pk, {
+    let sealed;
+    try {
+      sealed = await sealBallot(session.sk, session.pk, {
       id: "pending",
       pollId: poll.id,
       optionId,
       pubkey: session.pk,
       name: session.name,
     });
+    } catch (err) {
+      ping("Signer", err.message);
+      return;
+    }
     const { event, ...stored } = sealed;
     setOwnedBallots((prev) => mergeBallots(prev, [stored]));
     const result = applyGrant("vote");
@@ -190,7 +208,13 @@ export default function App() {
   };
 
   const create = async (draft) => {
-    const sealed = sealPoll(session.sk, session.pk, { ...draft, authorName: session.name });
+    let sealed;
+    try {
+      sealed = await sealPoll(session.sk, session.pk, { ...draft, authorName: session.name });
+    } catch (err) {
+      ping("Signer", err.message);
+      return;
+    }
     setOwnedPolls((prev) => [sealed.poll, ...prev]);
     applyGrant("create");
     const accepted = await pushEvent(sealed.event);
@@ -202,8 +226,15 @@ export default function App() {
   };
 
   const close = async (poll) => {
+    let event;
+    try {
+      event = await sealClose(session.sk, session.pk, poll.id);
+    } catch (err) {
+      ping("Signer", err.message);
+      return;
+    }
     setClosedIds((prev) => [...prev, { pollId: poll.id, by: session.pk }]);
-    const accepted = await pushEvent(sealClose(session.sk, session.pk, poll.id));
+    const accepted = await pushEvent(event);
     ping(accepted ? "Relay" : "Chamber", accepted ? "Poll closed on the relay." : "Poll closed in the chamber.");
   };
 

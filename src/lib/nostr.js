@@ -44,7 +44,7 @@ export function readSecret(input) {
   throw new Error("Use an nsec key, or a hex secret key.");
 }
 
-function signed(sk, pk, tags, content) {
+async function signed(sk, pk, tags, content) {
   const event = {
     kind: 1,
     pubkey: pk,
@@ -53,12 +53,29 @@ function signed(sk, pk, tags, content) {
     content,
   };
   event.id = getEventHash(event);
+  if (!sk) {
+    if (!window.nostr?.signEvent) throw new Error("A signer extension is required for this key.");
+    return window.nostr.signEvent(event);
+  }
   event.sig = signEvent(event, sk);
   return event;
 }
 
-export function sealPoll(sk, pk, draft) {
-  const event = signed(
+export async function identityFromExtension() {
+  if (!window.nostr?.getPublicKey) {
+    throw new Error("Install a NIP-07 signer, such as Alby or nos2x.");
+  }
+  const pk = await window.nostr.getPublicKey();
+  return {
+    pk,
+    npub: nip19.npubEncode(pk),
+    external: true,
+    admin: pk === STEWARD,
+  };
+}
+
+export async function sealPoll(sk, pk, draft) {
+  const event = await signed(
     sk,
     pk,
     [
@@ -94,8 +111,8 @@ export function sealPoll(sk, pk, draft) {
   };
 }
 
-export function sealBallot(sk, pk, ballot) {
-  const event = signed(
+export async function sealBallot(sk, pk, ballot) {
+  const event = await signed(
     sk,
     pk,
     [
@@ -113,7 +130,7 @@ export function sealBallot(sk, pk, ballot) {
   return { ...ballot, id: event.id, createdAt: event.created_at, event };
 }
 
-export function sealClose(sk, pk, pollId) {
+export async function sealClose(sk, pk, pollId) {
   return signed(
     sk,
     pk,
