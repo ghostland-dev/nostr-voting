@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bars } from "./Bits";
 import { copyPollInvite } from "../lib/invite";
+import { Icon } from "./Icons";
 import { choiceOf, isOpen, remainingLabel, tally } from "../lib/polls";
 
 export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
@@ -31,11 +32,15 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
           <button type="button" className="text-sm text-ink/55" onClick={onBack}>
             ← All polls
           </button>
-          <button type="button" className="btn-ghost !px-3 !py-2 text-sm" onClick={share}>
+          <button type="button" className="btn-lime with-icon !px-3 !py-2 text-sm" onClick={share}>
+            <Icon name="link" size={14} />
             Copy invite link
           </button>
         </div>
         {inviteNote && <p className="mt-3 break-all text-sm text-ink/70">{inviteNote}</p>}
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
+          Send the link outside the chamber. The voter creates a key before the poll opens.
+        </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <p className="eyebrow">{poll.category}</p>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink/45">
@@ -73,7 +78,8 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
         {open && !mine && invited && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink/60">Sealing is final for this key.</p>
-            <button type="button" className="btn-lime" disabled={!picked || busy} onClick={seal}>
+            <button type="button" className="btn-lime with-icon" disabled={!picked || busy} onClick={seal}>
+              <Icon name="seal" size={16} />
               {busy ? "Signing…" : "Seal this choice"}
             </button>
           </div>

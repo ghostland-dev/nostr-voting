@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readPollId } from "../lib/invite";
+import { Icon } from "./Icons";
 import { createIdentity, identityFromSecret, readSecret, shortKey } from "../lib/nostr";
 
 export default function Gate({ onEnter }) {
@@ -77,12 +78,16 @@ export default function Gate({ onEnter }) {
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink/40">Open hall | this browser</p>
         {step === "home" && (
           <div className="mx-auto w-full max-w-md">
-            <p className="eyebrow">Enter</p>
-            <h2 className="display mt-3 text-5xl">Your place in the chamber.</h2>
+            <p className="eyebrow">{readPollId() ? "Invite" : "Enter"}</p>
+            <h2 className="display mt-3 text-5xl">
+              {readPollId() ? "Create your key to vote." : "Your place in the chamber."}
+            </h2>
             {readPollId() && (
-              <p className="mt-4 text-sm leading-relaxed text-ink/70">
-                This invite opens one poll. Create a key, or use the one you saved, then seal a choice.
-              </p>
+              <ol className="steps">
+                <li className="step"><b>1</b><span>Create a key. This is your account in the chamber.</span></li>
+                <li className="step"><b>2</b><span>Save the nsec. It is the only way back in.</span></li>
+                <li className="step"><b>3</b><span>The poll opens, and you seal one choice.</span></li>
+              </ol>
             )}
             <label className="mt-8 block text-sm" htmlFor="chamber-name">
               Chamber name
@@ -97,13 +102,18 @@ export default function Gate({ onEnter }) {
             </label>
             {error && <p className="mt-3 text-sm text-copper">{error}</p>}
             <div className="mt-6 grid gap-3">
-              <button type="button" className="btn-lime" onClick={() => begin(false)}>
-                Create a key and vote
+              <button type="button" className="btn-lime with-icon" onClick={() => begin(false)}>
+                <Icon name="key" size={16} />
+                {readPollId() ? "Create my key" : "Create a key and vote"}
               </button>
-              <button type="button" className="btn-ink" onClick={() => begin(true)}>
-                Create a steward key
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => { setError(""); setStep("login"); }}>
+              {!readPollId() && (
+                <button type="button" className="btn-ink with-icon" onClick={() => begin(true)}>
+                  <Icon name="studio" size={16} />
+                  Create a steward key
+                </button>
+              )}
+              <button type="button" className="btn-ghost with-icon" onClick={() => { setError(""); setStep("login"); }}>
+                <Icon name="seal" size={16} />
                 I already have a key
               </button>
             </div>

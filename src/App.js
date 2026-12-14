@@ -230,7 +230,9 @@ export default function App() {
             setView("hall");
           }}
         >
-          {view === "hall" && <Hall polls={polls} ballots={ballots} onOpen={openPoll} pubkey={session.pk} />}
+          {view === "hall" && (
+            <Hall polls={polls} ballots={ballots} onOpen={openPoll} pubkey={session.pk} profile={profile} />
+          )}
           {view === "poll" && polls.some((item) => item.id === activeId) && (
             <PollRoom
               poll={polls.find((item) => item.id === activeId)}

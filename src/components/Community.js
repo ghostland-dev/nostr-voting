@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { feedbackDraft, inviteDraft, voterRoster } from "../lib/community";
 import { shortKey } from "../lib/nostr";
+import { Icon } from "./Icons";
 
 function when(seconds) {
   if (!seconds) return "";
@@ -49,13 +50,16 @@ export default function Community({ polls, ballots, onDraft }) {
 
       {people.length > 0 && (
         <div className="mb-6 flex flex-wrap gap-3">
-          <button type="button" className="btn-lime" onClick={() => onDraft(inviteDraft(people))}>
+          <button type="button" className="btn-lime with-icon" onClick={() => onDraft(inviteDraft(people))}>
+            <Icon name="link" size={16} />
             Invite the circle again
           </button>
-          <button type="button" className="btn-ink" onClick={() => onDraft(feedbackDraft(people))}>
+          <button type="button" className="btn-ink with-icon" onClick={() => onDraft(feedbackDraft(people))}>
+            <Icon name="studio" size={16} />
             Ask for feedback
           </button>
-          <button type="button" className="btn-ghost" onClick={() => copyKeys(people)}>
+          <button type="button" className="btn-ghost with-icon" onClick={() => copyKeys(people)}>
+            <Icon name="key" size={16} />
             Copy every key
           </button>
         </div>

@@ -125,8 +125,65 @@ button:disabled { cursor: not-allowed; }
   font-size: 10px;
   color: rgba(28, 25, 21, 0.55);
 }
-.nav-link { border-radius: 999px; padding: 8px 14px; color: rgba(28, 25, 21, 0.62); background: transparent; }
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: rgba(28, 25, 21, 0.62);
+  background: transparent;
+}
 .nav-link.is-on { background: var(--ink); color: #f4efe4; }
+.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
+.rank-chip { min-width: 148px; }
+.xp-track {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(28, 25, 21, 0.1);
+}
+.xp-track > span { display: block; height: 100%; background: var(--olive); }
+.quest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--olive);
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 580;
+}
+.badge-mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(28, 25, 21, 0.08);
+}
+.badge.is-owned .badge-mark { background: rgba(36, 49, 41, 0.12); }
+.steps { display: grid; gap: 8px; margin-top: 18px; }
+.step {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.step b {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f4efe4;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
 .npub {
   display: flex;
   flex-direction: column;

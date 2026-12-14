@@ -1,10 +1,11 @@
 import { levelOf } from "../lib/profile";
 import { shortKey } from "../lib/nostr";
+import { Icon } from "./Icons";
 
 const LINKS = [
-  { id: "hall", label: "Polls" },
-  { id: "passport", label: "Passport" },
-  { id: "board", label: "Board" },
+  { id: "hall", label: "Polls", icon: "polls" },
+  { id: "passport", label: "Passport", icon: "passport" },
+  { id: "board", label: "Board", icon: "board" },
 ];
 
 export default function Shell({ session, profile, relay, view, onView, onLeave, children }) {
@@ -34,6 +35,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               className={`nav-link ${view === link.id || (view === "poll" && link.id === "hall") ? "is-on" : ""}`}
               onClick={() => onView(link.id)}
             >
+              <Icon name={link.icon} size={15} />
               {link.label}
             </button>
           ))}
@@ -43,6 +45,7 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               className={`nav-link ${view === "community" ? "is-on" : ""}`}
               onClick={() => onView("community")}
             >
+              <Icon name="circle" size={15} />
               Circle
             </button>
           )}
@@ -52,16 +55,21 @@ export default function Shell({ session, profile, relay, view, onView, onLeave, 
               className={`nav-link ${view === "atelier" ? "is-on" : ""}`}
               onClick={() => onView("atelier")}
             >
+              <Icon name="studio" size={15} />
               Studio
             </button>
           )}
         </nav>
         <div className="flex items-center gap-3">
-          <div className="hidden text-right sm:block">
+          <div className="rank-chip hidden text-right sm:block">
             <p className="text-sm font-medium">{session.name}</p>
             <p className="font-mono text-[11px] text-ink/50">
               {level.current.name} | {profile.xp} XP
+              {profile.streak > 0 ? ` | ${profile.streak}d` : ""}
             </p>
+            <div className="xp-track" aria-hidden="true">
+              <span style={{ width: `${Math.round(level.ratio * 100)}%` }} />
+            </div>
           </div>
           <button type="button" className="npub" onClick={() => onLeave()} title={session.npub}>
             {shortKey(session.npub)}

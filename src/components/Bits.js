@@ -1,4 +1,5 @@
 import { percent, tally } from "../lib/polls";
+import { Icon } from "./Icons";
 
 export function Bars({ poll, ballots, emphasize }) {
   const { counts, total } = tally(poll, ballots);
@@ -45,7 +46,10 @@ export function Flourish({ option, gained }) {
         <i key={index} className={`speck speck-${index + 1}`} />
       ))}
       <div className="seal">
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-olive/70">Seal set</p>
+        <p className="with-icon justify-center font-mono text-[11px] uppercase tracking-[0.22em] text-olive/70">
+          <Icon name="seal" size={14} />
+          Seal set
+        </p>
         <strong className="mt-2 block font-display text-4xl leading-none">{option}</strong>
         <span className="mt-4 inline-block rounded-full bg-lime px-3 py-1 font-mono text-sm text-olive">
           +{gained} XP

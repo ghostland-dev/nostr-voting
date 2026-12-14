@@ -1,6 +1,7 @@
 import { BADGES, levelOf, questsFor } from "../lib/profile";
 import { shortKey } from "../lib/nostr";
 import { Ring } from "./Bits";
+import { BADGE_ICONS, Icon } from "./Icons";
 
 export default function Passport({ session, profile }) {
   const level = levelOf(profile.xp);
@@ -25,6 +26,9 @@ export default function Passport({ session, profile }) {
             <p className="mt-1 text-sm text-paper/70">
               {level.next ? `${level.remain} XP until ${level.next.name}` : "Last rank of the chamber"}
             </p>
+            <div className="xp-track mt-3 !bg-white/15">
+              <span className="!bg-lime" style={{ width: `${Math.round(level.ratio * 100)}%` }} />
+            </div>
           </div>
         </div>
         <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
@@ -53,7 +57,7 @@ export default function Passport({ session, profile }) {
           <ul className="mt-5 grid gap-2">
             {quests.map((quest) => (
               <li key={quest.id} className={`quest ${quest.done ? "is-done" : ""}`}>
-                <span>{quest.done ? "●" : "○"}</span>
+                <Icon name={quest.done ? "check" : "open"} size={16} />
                 <span>{quest.label}</span>
                 <em>{quest.detail}</em>
               </li>
@@ -67,6 +71,7 @@ export default function Passport({ session, profile }) {
               const owned = profile.seenBadges?.includes(badge.id) || badge.test(profile);
               return (
                 <li key={badge.id} className={`badge ${owned ? "is-owned" : ""}`}>
+                  <span className="badge-mark"><Icon name={BADGE_ICONS[badge.id]} size={16} /></span>
                   <strong>{badge.name}</strong>
                   <span>{badge.hint}</span>
                 </li>
