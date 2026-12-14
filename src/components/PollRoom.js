@@ -83,8 +83,10 @@ export default function PollRoom({ poll, ballots, pubkey, onBack, onVote }) {
           <Bars poll={poll} ballots={ballots} emphasize={mine?.optionId} />
         </div>
         <p className="mt-6 text-xs leading-relaxed text-ink/50">
-          Proposed by {poll.authorName}. The opening votes are a local sample.
-          Your ballot is a signed message. The relay can show your key, your name, and your choice.
+          Proposed by {poll.authorName}.
+          {poll.seed
+            ? " This poll and its opening votes are a local sample. They are not a relay result."
+            : " Your ballot is a signed message. The relay can show your key, your name, and your choice."}
         </p>
       </aside>
     </div>

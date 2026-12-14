@@ -19,7 +19,10 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
         <Bars poll={poll} ballots={ballots} />
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-        <p className="font-mono text-xs text-ink/50">{total} votes · {poll.authorName}</p>
+        <p className="font-mono text-xs text-ink/50">
+          {poll.seed ? "Sample · " : ""}
+          {total} votes · {poll.authorName}
+        </p>
         <button type="button" className="btn-ink !px-4 !py-2 text-sm" onClick={() => onOpen(poll.id)}>
           {mine ? "See my seal" : open ? "Vote" : "Read the archive"}
         </button>
@@ -29,8 +32,10 @@ function Card({ poll, ballots, onOpen, featured, pubkey }) {
 }
 
 export default function Hall({ polls, ballots, onOpen, pubkey }) {
-  const open = polls.filter((poll) => isOpen(poll));
-  const closed = polls.filter((poll) => !isOpen(poll));
+  const live = polls.filter((poll) => !poll.seed);
+  const samples = polls.filter((poll) => poll.seed);
+  const open = live.filter((poll) => isOpen(poll));
+  const closed = live.filter((poll) => !isOpen(poll));
   const [hero, ...rest] = open;
 
   return (
@@ -41,10 +46,17 @@ export default function Hall({ polls, ballots, onOpen, pubkey }) {
           <h1 className="display mt-2 text-5xl sm:text-6xl">The polls of the moment.</h1>
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-ink/65">
-          The opening polls live in this browser.
-          A seal is a signed message offered to the relay. It is not a blockchain entry, and it is not anonymous.
+          A seal is a signed message offered to several relays. There is no blockchain.
+          A vote is pseudonymous, tied to a public key.
         </p>
       </div>
+
+      {!hero && (
+        <p className="max-w-xl text-sm leading-relaxed text-ink/65">
+          No relay poll is open yet. A steward can publish one from the studio.
+          The samples further down live in this browser. They are not relay results.
+        </p>
+      )}
 
       {hero && (
         <div className="grid items-stretch gap-4 lg:grid-cols-5">
@@ -72,6 +84,20 @@ export default function Hall({ polls, ballots, onOpen, pubkey }) {
           <p className="eyebrow">Archive</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {closed.map((poll) => (
+              <Card key={poll.id} poll={poll} ballots={ballots} onOpen={onOpen} pubkey={pubkey} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {samples.length > 0 && (
+        <section className="mt-10">
+          <p className="eyebrow">Built-in samples</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
+            These polls and their votes live in this browser. They are not relay results, and they are not mixed into a published tally.
+          </p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {samples.map((poll) => (
               <Card key={poll.id} poll={poll} ballots={ballots} onOpen={onOpen} pubkey={pubkey} />
             ))}
           </div>

@@ -53,13 +53,13 @@ export default function Gate({ onEnter }) {
           The poll, <span className="italic text-lime">signed.</span>
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/80">
-          Every ballot is a signed message stored on a Nostr relay. There is no blockchain.
-          The public key, the name, and the choice stay readable.
+          Every ballot is a signed message on a Nostr relay. There is no blockchain.
+          Votes are pseudonymous: the public key, the name, and the choice stay readable.
         </p>
         <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3">
           {[
             ["01", "Signed", "message"],
-            ["02", "Public", "ballot"],
+            ["02", "Public", "key"],
             ["03", "No", "blockchain"],
           ].map(([index, title, detail]) => (
             <div key={index} className="rounded-2xl border border-white/10 px-3 py-3">
@@ -175,7 +175,7 @@ export default function Gate({ onEnter }) {
             </div>
           </div>
         )}
-        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is not anonymous. The opening polls are already on the table.</p>
+        <p className="text-xs leading-relaxed text-ink/40">A key is counted once. The ballot is pseudonymous. Sample polls stay apart from relay polls.</p>
       </section>
     </main>
   );

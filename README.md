@@ -1,6 +1,10 @@
 # Chamber
 
-A voting chamber on the [Nostr](https://github.com/nostr-protocol/nostr) protocol. A ballot is a signed message stored on relays. There is no blockchain. A vote is not anonymous: the public key, the display name, and the choice are readable.
+An open-source voting app. It runs polls on [Nostr](https://github.com/nostr-protocol/nostr), an open network of relays. A classic online poll lives in one database. Chamber needs no account and no email. Each ballot is signed by the voter’s own key, counted once for that key, and published to several relays.
+
+Two honest points. There is no blockchain. Votes are not anonymous: they are pseudonymous, tied to a public key. The display name and the choice are readable too.
+
+Treat it as a community poll, not an election.
 
 Published at [ghostland-dev.github.io/nostr-voting](https://ghostland-dev.github.io/nostr-voting/).
 
@@ -34,7 +38,7 @@ The steward studio: question, choices, duration, and polls already open.
 
 - **Identity.** A Nostr key is generated in the browser, or restored from an `nsec`. The secret key stays in `sessionStorage` for the open tab. It is not written to `localStorage`. Save the `nsec` before updating: the next visit asks for it again.
 - **Polls.** Four opening polls live locally, so the chamber is full on the first visit. A steward publishes more. Only the author can close a poll they published.
-- **Signed ballot.** The choice leaves as a kind 1 event, tagged `nostr-voting`, toward `nos.lol`, `relay.damus.io`, and `relay.nostr.band`. One key is counted once. The event still shows that key, the name, and the choice.
+- **Signed ballot.** The choice leaves as an ordinary kind 1 note, tagged `nostr-voting`, toward `nos.lol`, `relay.damus.io`, and `relay.nostr.band`. One key is counted once. The note can also appear in a social feed. The event shows the key, the name, and the choice.
 - **Studio.** Title, context, two to six choices, duration, an invite list, and close. An empty list lets every key vote, so one person can vote again with a new key. A filled list keeps only those public keys. The steward role is local, except for the public key configured in the project, which stays a steward everywhere.
 - **Honest relay.** If no relay answers, the ballot stays in the chamber and the interface says so.
 
@@ -97,14 +101,24 @@ docs/screenshots/        README captures
 
 ## Limits
 
-This is not an election, and it is not a blockchain. Ballots are signed messages on Nostr relays.
+This is a community poll, not an election.
 
-- **No anonymity.** The public key, the display name, and the choice are readable. Anonymity is not implemented. It is the next priority.
-- **Several keys.** Without an invite list, one person can create several keys and vote several times. With a list, only those keys are counted.
-- **Close.** A close event counts only when the signer is the poll author. A close from another key is ignored. The opening polls are local samples with no author key, so a close still applies to them in this browser.
-- **Late ballots.** A ballot timestamped after `endsAt` is left out of the tally. The signer chooses that timestamp, so a backdated ballot still counts.
-- **Storage.** Points and the shared chamber stay in `localStorage`. The secret key does not. Before this update it was stored there in clear text. Save the `nsec`, then sign in again.
-- **Relays.** Public relays may ignore an event. The opening polls and the board memory are local data, not a relay result.
+- **Pseudonymous, not anonymous.** The public key, the display name, and the choice are readable on the relay. True anonymity would need another design, such as blind signatures or ring signatures. That is not built.
+- **Several keys.** Without an invite list, one person can create several keys and vote several times. With a list, only those keys are counted. A hand-sent ballot from outside the list is ignored.
+- **Close.** A close message is accepted only from the poll’s creator. The same attack from another key leaves the poll open. The built-in samples have no creator key, so a close still applies to them in this browser.
+- **Late ballots.** A ballot dated after the deadline is left out of the tally. The voter writes that date, so a backdated ballot still counts. Serious use needs a trusted timestamp.
+- **Secret key.** It stays in `sessionStorage` and disappears with the tab. It is no longer stored in clear text in `localStorage`. Any script injected into the page can still read it while the tab is open. A NIP-07 signer extension would keep the key out of the app. Save the `nsec` before updating, then sign in again.
+- **Kind 1 notes.** Polls and ballots are ordinary notes. They can show up in social feeds. The Nostr poll format is [NIP-88](https://github.com/nostr-protocol/nips/blob/master/88.md).
+- **Samples.** The opening polls and their votes live in this browser. They are listed apart from polls published to a relay. The board’s five figures are samples too.
+- **Relays.** Public relays may ignore an event.
+
+## What comes next
+
+1. Anonymous ballots.
+2. Signing through a NIP-07 extension, so the app never sees the secret key.
+3. NIP-88, instead of ordinary notes.
+4. Keep sample votes out of any tally that also holds a real ballot.
+5. Automated tests.
 
 ## Deploy
 
